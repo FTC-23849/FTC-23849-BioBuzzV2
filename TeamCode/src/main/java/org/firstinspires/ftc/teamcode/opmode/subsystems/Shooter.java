@@ -31,10 +31,10 @@ public class Shooter {
             "0,0", "0,0", "0,0", "0,0", "0,0", "0,0", "0,0"
     };
     public static String[] shotPointsPollen = {
-            "20,1264", "30,1326", "40,1380", "50,1460", "60,1550", "70,1620", "80,1650", "90,1700", "100,1760",
+            "20,1175", "30,1265", "40,1300", "50,1400", "60,1480", "70,1550", "80,1600", "90,1670", "100,1740",
             "0,0", "0,0", "0,0", "0,0", "0,0", "0,0", "0,0"
     };
-    public static int maxShotCurveDegree = 3;
+    public static int maxShotCurveDegree = 2;
 
     ShotTable shotTableNectar = new ShotTable();
     ShotTable shotTablePollen = new ShotTable();
@@ -252,12 +252,11 @@ public class Shooter {
 
     }
 
-    //linear hood: up pos at min dist, down pos at max dist, clamped
+    //linear hood: down (steep) at min dist, up (flat) at max dist, clamped
     double linearHoodPosition(double dist, double hoodUp, double hoodDown){
         double t = (dist - hoodLinearMinDist) / (hoodLinearMaxDist - hoodLinearMinDist);
         t = Math.max(0, Math.min(1, t));
-        double pos = hoodUp + t * (hoodDown - hoodUp);
-        return Math.max(Math.min(hoodUp, hoodDown), Math.min(Math.max(hoodUp, hoodDown), pos));
+        return hoodDown + t * (hoodUp - hoodDown);
     }
 
     void aimHoods(){

@@ -38,12 +38,12 @@ public class Constants {
     public static double nominalVoltage = 13.2;
     public static double maxIntegralPower = 0.2;
 
-    public static double hoodUpNectar = 0.49;
+    public static double hoodUpNectar = 0.53;
     public static double hoodDownNectar = 0.38;
-    public static double hoodUpPollen = 0.17;
+    public static double hoodUpPollen = 0.23;
     public static double hoodDownPollen = 0.05;
-    public static double hoodMinAngle = 10;
-    public static double hoodMaxAngle = 35;
+    public static double hoodMinAngle = 5;
+    public static double hoodMaxAngle = 20;
     //linear hood distances (inches)
     public static double hoodLinearMinDist = 20;
     public static double hoodLinearMaxDist = 90;
