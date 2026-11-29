@@ -206,7 +206,7 @@ public class Drivetrain {
         // x offset = forward pod's sideways distance from center (left +)
         // y offset = strafe pod's forward distance from center (forward +)
         // values from the Pedro Pinpoint tuner, keep in sync with pedro/Constants.localizerConfig
-        pinpoint.setOffsets(2.800179128571758, 0.9196552516907219, DistanceUnit.INCH);
+        pinpoint.setOffsets(3.0247767891470847, 3.7503745612197035, DistanceUnit.INCH);
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.REVERSED);
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
     }
