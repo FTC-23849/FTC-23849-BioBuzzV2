@@ -134,7 +134,7 @@ public class MainTeleOp extends OpMode {
         robot.flywheelSpeedTestingNectar = flywheelSpeedTestingNectar;
         robot.flywheelSpeedTestingPollen = flywheelSpeedTestingPollen;
         robot.misc.showCurrentDraw = showCurrentDraw;
-        robot.update(aim, sotm, alliance);
+        robot.update(aim, sotm || gamepad1.left_stick_button, alliance);
         robot.addTelemetry();
         telemetry.addData("cfg flywheelSpeedTestingNectar", flywheelSpeedTestingNectar);
         telemetry.addData("cfg flywheelSpeedTestingPollen", flywheelSpeedTestingPollen);
@@ -203,12 +203,9 @@ public class MainTeleOp extends OpMode {
         }
 
 
-        if(gamepad1.y){
-            //TODO: sotm
-            //technically sotm but justin can keep dreaming
-            sotm = true;
-        }else{
-            sotm = false;
+        if(gamepad1.yWasPressed()){
+            //toggle sotm
+            sotm = !sotm;
         }
         if(gamepad1.x){
             alliance = "blue";

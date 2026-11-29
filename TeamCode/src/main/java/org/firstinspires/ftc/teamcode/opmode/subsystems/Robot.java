@@ -39,6 +39,7 @@ public class Robot {
 
     void createSubsystems(){
         dt = new Drivetrain(hwmap);
+        dt.robot = this;
         intake = new Intake(hwmap);
         misc = new Misc(hwmap, this);
         shooter = new Shooter(hwmap, this);
@@ -132,6 +133,8 @@ public class Robot {
         telemetry.addData("Robot x", dt.getRobotPos().getX(DistanceUnit.INCH));
         telemetry.addData("Robot y", dt.getRobotPos().getY(DistanceUnit.INCH));
         telemetry.addData("Robot heading (deg)", dt.getRobotAngle());
+        telemetry.addData("SOTM", dt.sotm);
+        telemetry.addData("SOTM tof (s)", dt.tof);
         telemetry.addData("Pinpoint encoder X", dt.pinpoint.getEncoderX());
         telemetry.addData("Pinpoint encoder Y", dt.pinpoint.getEncoderY());
         telemetry.addData("Battery voltage", shooter.batteryVoltage);

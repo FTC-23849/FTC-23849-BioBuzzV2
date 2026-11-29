@@ -58,8 +58,8 @@ public class Intake {
         rightIntake = hwmap.get(DcMotorEx.class, "rightIntake");
         flowerIntake = hwmap.get(ServoImplEx.class, "flowerIntake");
         flowerIntake.setPwmRange(new PwmControl.PwmRange(500, 2500));
-        leftIntake.setDirection(DcMotorSimple.Direction.FORWARD);
-        rightIntake.setDirection(DcMotorSimple.Direction.REVERSE);
+        leftIntake.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightIntake.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     public void initLoop(){

@@ -46,6 +46,7 @@ public class Shooter {
 
     public double targetXNectar = 0, targetYNectar = 0, targetDistNectar = 0;
     public double targetXPollen = 0, targetYPollen = 0, targetDistPollen = 0;
+    public double hoodDistNectar = 0, hoodDistPollen = 0;
     public double nectarVelocity = 0, pollenVelocity = 0;
     public double targetVelocityNectar = 0, targetVelocityPollen = 0;
     public double velocityErrorNectar = 0, velocityErrorPollen = 0;
@@ -162,11 +163,17 @@ public class Shooter {
         return hoodDown + t * (hoodUp - hoodDown);
     }
 
-    void calculateTargetDists(Pose2D pos){
-        double[] goal = robot.nectarTurret.calculateGoalPos(pos);
-        double[] nectarPos = robot.nectarTurret.calculateTurretPos(pos);
-        double[] pollenPos = robot.pollenTurret.calculateTurretPos(pos);
-        setTargets(goal, nectarPos, pollenPos);
+    //each turret gets its own virtual pose, flywheel uses shooterLag and hood uses hoodLag
+    void calculateTargetDistsSotm(){
+        Turret n = robot.nectarTurret, p = robot.pollenTurret;
+        double[] goal = n.calculateGoalPos(robot.dt.getRobotPos());
+        setTargets(goal,
+                n.calculateTurretPos(robot.dt.getRobotPos(shooterLag, n.offsetFromCenter)),
+                p.calculateTurretPos(robot.dt.getRobotPos(shooterLag, p.offsetFromCenter)));
+        double[] nectarHoodPos = n.calculateTurretPos(robot.dt.getRobotPos(hoodLag, n.offsetFromCenter));
+        double[] pollenHoodPos = p.calculateTurretPos(robot.dt.getRobotPos(hoodLag, p.offsetFromCenter));
+        hoodDistNectar = Math.hypot(goal[0] - nectarHoodPos[0], goal[1] - nectarHoodPos[1]);
+        hoodDistPollen = Math.hypot(goal[0] - pollenHoodPos[0], goal[1] - pollenHoodPos[1]);
     }
 
     public void calculateTargetDists(double robotX, double robotY, double headingDeg){
@@ -183,6 +190,8 @@ public class Shooter {
         targetYPollen = goal[1];
         targetDistNectar = Math.hypot(goal[0] - nectarPos[0], goal[1] - nectarPos[1]);
         targetDistPollen = Math.hypot(goal[0] - pollenPos[0], goal[1] - pollenPos[1]);
+        hoodDistNectar = targetDistNectar;
+        hoodDistPollen = targetDistPollen;
     }
 
     double runFlywheel(PIDFController pid, DcMotorEx motor, double currentVelocity, double targetVelocity,
@@ -268,8 +277,8 @@ public class Shooter {
         //nectarHood.setPosition(hoodServoPosition(hoodAngleNectar, hoodUpNectar, hoodDownNectar) - 0.07);
         //pollenHood.setPosition(hoodServoPosition(hoodAnglePollen, hoodUpPollen, hoodDownPollen));
 
-        nectarHood.setPosition(linearHoodPosition(targetDistNectar, hoodUpNectar, hoodDownNectar));
-        pollenHood.setPosition(linearHoodPosition(targetDistPollen, hoodUpPollen, hoodDownPollen));
+        nectarHood.setPosition(linearHoodPosition(hoodDistNectar, hoodUpNectar, hoodDownNectar));
+        pollenHood.setPosition(linearHoodPosition(hoodDistPollen, hoodUpPollen, hoodDownPollen));
     }
 
     void runFlywheels(boolean spin, double testingVelocityNectar, double testingVelocityPollen){
@@ -307,7 +316,7 @@ public class Shooter {
         updateBatteryVoltage();
 
         //target and distance are always calculated so they show in telemetry
-        calculateTargetDists(robot.dt.getRobotPos());
+        calculateTargetDistsSotm();
         readVelocities();
 
         if(robot.testingShooter){

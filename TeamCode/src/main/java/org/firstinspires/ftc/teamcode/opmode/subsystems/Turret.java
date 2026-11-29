@@ -148,7 +148,7 @@ public class Turret {
         if(aimTurret && robot.testingTurret){
             setTurret(isNectar ? robot.turretPositionTestingNectar : robot.turretPositionTestingPollen);
         }else if(aimTurret){
-            setTurret(calculateTurretServoPosition(robot.dt.getRobotPos(), robot.dt.getRobotAngle()));
+            setTurret(calculateTurretServoPosition(robot.dt.getRobotPos(turretLag, offsetFromCenter), robot.dt.getRobotAngle(turretLag)));
         }else{
             //turret is centered, so it points straight forward relative to the robot
             turretAngle = 0;

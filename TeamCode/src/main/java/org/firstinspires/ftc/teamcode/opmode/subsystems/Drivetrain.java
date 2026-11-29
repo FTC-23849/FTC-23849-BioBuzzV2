@@ -6,20 +6,25 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import java.util.Arrays;
 import static org.firstinspires.ftc.teamcode.opmode.subsystems.Constants.*;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 
 public class Drivetrain {
     public HardwareMap hwmap;
+    public Robot robot;
     public DcMotorEx LF, RF, LB, RB;
     public GoBildaPinpointDriver pinpoint;
     public boolean sotm = false;
+    public double tof = 0;
     ElapsedTime accelTimer = new ElapsedTime();
-    double lastVelX = 0, lastVelY = 0;
     double accelX = 0, accelY = 0;
+    double filtVelX = 0, filtVelY = 0;
+    double filtOmega = 0;
 
     public Drivetrain(HardwareMap hwmap){
         this.hwmap = hwmap;
@@ -53,27 +58,133 @@ public class Drivetrain {
         pinpoint.recalibrateIMU();
     }
 
+    //real robot center, no prediction
     public Pose2D getRobotPos(){
+        return pinpoint.getPosition();
+    }
+
+    static double ramp(double value, double low, double high) {
+        if (high <= low) return value >= high ? 1 : 0;
+        return Math.max(0, Math.min(1, (value - low) / (high - low)));
+    }
+
+    double getOmega() {
+        return filtOmega * ramp(Math.abs(filtOmega), sotmOmegaDeadbandLow, sotmOmegaDeadband);
+    }
+
+    //virtual robot center for a turret L seconds ahead
+    //lever = that turret's offset along the heading, prediction is done at the turret
+    //then turned back into a center pose so calculateTurretPos still works
+    public Pose2D getRobotPos(double L, double lever){
         Pose2D pos = pinpoint.getPosition();
-        if(sotm){
-            double velocityX = pinpoint.getVelX(DistanceUnit.INCH);
-            double velocityY = pinpoint.getVelY(DistanceUnit.INCH);
-            double L = sotmLatency;
-            double tof = sotmTimeOfFlight;
-
-            double releaseX = pos.getX(DistanceUnit.INCH) + velocityX * L + 0.5 * accelX * L * L;
-            double releaseY = pos.getY(DistanceUnit.INCH) + velocityY * L + 0.5 * accelY * L * L;
-            double releaseVelX = velocityX + accelX * L;
-            double releaseVelY = velocityY + accelY * L;
-
-            return new Pose2D(DistanceUnit.INCH,
-                    releaseX + releaseVelX * tof,
-                    releaseY + releaseVelY * tof,
-                    AngleUnit.DEGREES, pos.getHeading(AngleUnit.DEGREES));
-        }else {
+        double heading = pos.getHeading(AngleUnit.DEGREES);
+        if (!sotm) {
             return pos;
         }
+        double velocityX = filtVelX;
+        double velocityY = filtVelY;
+        double k = ramp(Math.hypot(velocityX, velocityY), sotmVelDeadbandLow, sotmVelDeadband);
+        velocityX *= k;
+        velocityY *= k;
+
+        //constant accel, clamped, never predicts past stopping
+        double ax = accelX * k;
+        double ay = accelY * k;
+        double aMag = Math.hypot(ax, ay);
+        if (aMag > sotmMaxAccel) {
+            ax *= sotmMaxAccel / aMag;
+            ay *= sotmMaxAccel / aMag;
+            aMag = sotmMaxAccel;
+        }
+        double Le = L;
+        double dot = velocityX * ax + velocityY * ay;
+        if (dot < 0 && aMag > 1e-6) {
+            Le = Math.min(L, -dot / (aMag * aMag));
+        }
+        double velX = velocityX + ax * Le;
+        double velY = velocityY + ay * Le;
+        double dispX = velocityX * Le + 0.5 * ax * Le * Le;
+        double dispY = velocityY * Le + 0.5 * ay * Le * Le;
+
+        double omega = getOmega();
+        double releaseHeading = heading + omega * L;
+        double rx = lever * Math.cos(Math.toRadians(releaseHeading));
+        double ry = lever * Math.sin(Math.toRadians(releaseHeading));
+
+        double releaseX = pos.getX(DistanceUnit.INCH) + dispX + rx;
+        double releaseY = pos.getY(DistanceUnit.INCH) + dispY + ry;
+        double releaseVelX = (velX - Math.toRadians(omega) * ry) * sotmVelScale;
+        double releaseVelY = (velY + Math.toRadians(omega) * rx) * sotmVelScale;
+
+        double predX = releaseX + releaseVelX * sotmTimeOfFlight;
+        double predY = releaseY + releaseVelY * sotmTimeOfFlight;
+        if (robot != null && robot.alliance != null) {
+            for (int i = 0; i < sotmIterations; i++) {
+                double[] goal = robot.nectarTurret.calculateGoalPos(new Pose2D(DistanceUnit.INCH, predX, predY, AngleUnit.DEGREES, 0));
+                tof = interpolateTof(Math.hypot(goal[0] - predX, goal[1] - predY));
+                predX = releaseX + releaseVelX * tof;
+                predY = releaseY + releaseVelY * tof;
+            }
+        } else {
+            tof = sotmTimeOfFlight;
+        }
+
+        //back out the lever so the turret lands on the predicted spot
+        return new Pose2D(DistanceUnit.INCH, predX - rx, predY - ry,
+                AngleUnit.DEGREES, releaseHeading);
     }
+
+    public double getRobotAngle(double L){
+        double angle = getRobotAngle();
+        if (sotm) {
+            angle += getOmega() * L;
+        }
+        return ((angle % 360) + 360) % 360;
+    }
+
+    private static String[] parsedTofPoints = null;
+    private static double[] tofDist = null;
+    private static double[] tofTime = null;
+
+    //only reparses when the table changes so dashboard edits apply live
+    private static void refreshTofTable() {
+        String[] points = useBackupTof ? sotmTofPointsBackup : sotmTofPoints;
+        if (tofDist != null && Arrays.equals(points, parsedTofPoints)) return;
+        try {
+            int n = points.length;
+            double[] d = new double[n];
+            double[] t = new double[n];
+            for (int i = 0; i < n; i++) {
+                String[] parts = points[i].split(",");
+                d[i] = Double.parseDouble(parts[0].trim());
+                t[i] = Double.parseDouble(parts[1].trim());
+            }
+            tofDist = d;
+            tofTime = t;
+        } catch (Exception e) {
+            tofDist = new double[]{0};
+            tofTime = new double[]{sotmTimeOfFlight};
+        }
+        parsedTofPoints = points.clone();
+    }
+
+    //distances have to be in order
+    public static double interpolateTof(double dist) {
+        refreshTofTable();
+        double[] d = tofDist;
+        double[] t = tofTime;
+        int n = d.length;
+        if (n == 1 || dist <= d[0]) return t[0];
+        if (dist >= d[n - 1]) return t[n - 1];
+        for (int i = 0; i < n - 1; i++) {
+            if (dist <= d[i + 1]) {
+                double f = (dist - d[i]) / (d[i + 1] - d[i]);
+                return t[i] + f * (t[i + 1] - t[i]);
+            }
+        }
+        return t[n - 1];
+    }
+
     public double getRobotAngle(){
         double signedAngle = pinpoint.getHeading(AngleUnit.DEGREES);
         double unsignedAngle = signedAngle;
@@ -125,13 +236,29 @@ public class Drivetrain {
 
         double velX = pinpoint.getVelX(DistanceUnit.INCH);
         double velY = pinpoint.getVelY(DistanceUnit.INCH);
-        double dt = accelTimer.seconds();
+        double dt = Math.min(accelTimer.seconds(), 0.2);
         accelTimer.reset();
+        double steps = dt / sotmBaseDt;
+        //alpha-beta filter for velocity and accel
         if (dt > 0) {
-            accelX += sotmAccelFilter * ((velX - lastVelX) / dt - accelX);
-            accelY += sotmAccelFilter * ((velY - lastVelY) / dt - accelY);
+            double alpha = scaleGain(sotmVelAlpha, steps);
+            double beta = scaleGain(sotmVelBeta, steps);
+            double predVelX = filtVelX + accelX * dt;
+            double predVelY = filtVelY + accelY * dt;
+            double resX = velX - predVelX;
+            double resY = velY - predVelY;
+            filtVelX = predVelX + alpha * resX;
+            filtVelY = predVelY + alpha * resY;
+            accelX += (beta / dt) * resX;
+            accelY += (beta / dt) * resY;
         }
-        lastVelX = velX;
-        lastVelY = velY;
+        double omega = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
+        filtOmega += scaleGain(sotmOmegaFilter, steps) * (omega - filtOmega);
+    }
+
+    //gain tuned at sotmBaseDt, applied steps times
+    static double scaleGain(double gain, double steps) {
+        double g = Math.max(0, Math.min(1, gain));
+        return 1 - Math.pow(1 - g, steps);
     }
 }
