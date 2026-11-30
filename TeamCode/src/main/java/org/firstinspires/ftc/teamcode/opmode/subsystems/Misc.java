@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
@@ -34,6 +35,8 @@ public class Misc {
     public static double intakeFullCurrent = 6.0;
     public static double ledFullColor = 0.5;
     public static double ledIdleColor = 0.279;
+    //floodgate: 0-3.3v maps to 0-80a
+    public static double floodgateMaxAmps = 80;
 
     public HardwareMap hwmap;
     public Limelight3A limelight;
@@ -50,6 +53,8 @@ public class Misc {
     ElapsedTime displayTimer = new ElapsedTime();
 
     public ServoImplEx led;
+    public AnalogInput floodgate;
+    public double totalCurrent = 0;
     public boolean intakeFull = false;
     public double intakeCurrent = 0;
     double lastLedPosition = -1;
@@ -87,6 +92,10 @@ public class Misc {
         for (int i = 0; i < motors.length; i++) {
             currents[i] = motors[i].getCurrent(CurrentUnit.AMPS);
         }
+        //total robot current from the floodgate switch
+        if(floodgate != null){
+            totalCurrent = floodgate.getVoltage() / floodgate.getMaxVoltage() * floodgateMaxAmps;
+        }
     }
 
     public void startLogging(){
@@ -113,6 +122,7 @@ public class Misc {
             for (String name : MOTOR_NAMES) {
                 header.append(',').append(name).append("_amps");
             }
+            header.append(",total_amps");
             header.append(",nectar_distance_from_goal,nectar_flywheel_target_velocity");
             header.append(",pollen_distance_from_goal,pollen_flywheel_target_velocity");
             writer.write(header.toString());
@@ -132,6 +142,7 @@ public class Misc {
         for (double amps : currents) {
             line.append(',').append(String.format(Locale.US, "%.3f", amps));
         }
+        line.append(',').append(String.format(Locale.US, "%.3f", totalCurrent));
         line.append(',').append(String.format(Locale.US, "%.2f", robot.shooter.targetDistNectar));
         line.append(',').append(String.format(Locale.US, "%.1f", robot.shooter.targetVelocityNectar));
         line.append(',').append(String.format(Locale.US, "%.2f", robot.shooter.targetDistPollen));
@@ -183,6 +194,7 @@ public class Misc {
         }
         logging = logTele;
         led = hwmap.tryGet(ServoImplEx.class, "light");
+        floodgate = hwmap.tryGet(AnalogInput.class, "floodgate");
         if(led != null){
             led.setPwmRange(new PwmControl.PwmRange(500, 2500));
         }

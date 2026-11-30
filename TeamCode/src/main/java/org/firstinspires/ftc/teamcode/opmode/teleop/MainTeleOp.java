@@ -34,6 +34,13 @@ public class MainTeleOp extends OpMode {
     public static double powerAdjustmentPollen = 0;
     public static double turretAdjustmentNectar = 0;
     public static double powerAdjustmentNectar = 0;
+    //locked pos: brake until slower than this (in/s) before holding
+    public static double lockSettleSpeed = 2;
+    public static double lockSettleTimeoutMs = 500;
+    boolean locking = false;
+    double lastLockX = 0, lastLockY = 0;
+    com.qualcomm.robotcore.util.ElapsedTime lockLoopTimer = new com.qualcomm.robotcore.util.ElapsedTime();
+    com.qualcomm.robotcore.util.ElapsedTime lockSettleTimer = new com.qualcomm.robotcore.util.ElapsedTime();
     boolean aim = false;
     boolean sotm = false;
     String alliance = "red";
@@ -149,8 +156,15 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Current log", robot.misc.logStatus);
         telemetry.addData("Intake current (A)", robot.misc.intakeCurrent);
         telemetry.addData("Intake full", robot.misc.intakeFull);
-        telemetry.addData("LED", robot.misc.led == null ? "not in config (name it light)" : robot.misc.led.getPosition());
+        if(robot.misc.led != null){
+            telemetry.addData("LED", robot.misc.led.getPosition());
+        }
         if(showCurrentDraw){
+            telemetry.addData("Total current (A)", robot.misc.totalCurrent);
+            //raw floodgate voltage for debugging
+            if(robot.misc.floodgate != null){
+                telemetry.addData("Floodgate voltage (V)", robot.misc.floodgate.getVoltage());
+            }
             for (int i = 0; i < Misc.MOTOR_NAMES.length; i++) {
                 telemetry.addData(Misc.MOTOR_NAMES[i] + " current (A)", robot.misc.currents[i]);
             }
@@ -160,10 +174,36 @@ public class MainTeleOp extends OpMode {
             //locked pos
             if(!follower.holding()){
                 follower.update();
-                follower.hold(follower.pose());
+                double x = follower.pose().x();
+                double y = follower.pose().y();
+                if(!locking){
+                    //just pressed: start braking first
+                    locking = true;
+                    lockSettleTimer.reset();
+                    lockLoopTimer.reset();
+                    robot.dt.brake();
+                    robot.dt.LF.setPower(0);
+                    robot.dt.LB.setPower(0);
+                    robot.dt.RF.setPower(0);
+                    robot.dt.RB.setPower(0);
+                }else{
+                    //speed from how far we moved since last loop
+                    double dt = Math.max(lockLoopTimer.seconds(), 1e-3);
+                    double speed = Math.hypot(x - lastLockX, y - lastLockY) / dt;
+                    lockLoopTimer.reset();
+                    if(speed < lockSettleSpeed || lockSettleTimer.milliseconds() >= lockSettleTimeoutMs){
+                        //stopped: lock where we ended up
+                        follower.hold(follower.pose());
+                        follower.update();
+                    }
+                }
+                lastLockX = x;
+                lastLockY = y;
+            }else{
+                follower.update();
             }
-            follower.update();
         }else{
+            locking = false;
             if(follower.holding()){
                 follower.stop();
                 robot.dt.brake();

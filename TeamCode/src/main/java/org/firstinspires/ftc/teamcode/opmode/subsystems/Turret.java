@@ -80,18 +80,18 @@ public class Turret {
         if(robot.alliance.equals("blue")){
             if(robotY < 0){
                 //bottom right
-                return new double[]{13.1, -19.2};
+                return new double[]{13.1, -18};
             }else{
                 //top right
-                return new double[]{13.1, 19.2};
+                return new double[]{13.1, 18};
             }
         }else{
             if(robotY < 0){
                 //bottom left
-                return new double[]{-13.1, -19.2};
+                return new double[]{-13.1, -18};
             }else{
                 //top left
-                return new double[]{-13.1, 19.2};
+                return new double[]{-13.1, 18};
             }
         }
     }
