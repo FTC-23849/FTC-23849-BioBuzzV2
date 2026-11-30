@@ -53,22 +53,16 @@ public class Constants {
     public static double nominalVoltage = 13.2;
     public static double maxIntegralPower = 0.2;
 
-    public static double hoodUpNectar = 0.36;
-    public static double hoodDownNectar = 0.56;
+    public static double hoodUpNectar = 0.46;
+    public static double hoodDownNectar = 0.74;
     public static double hoodUpPollen = 0.06;
     public static double hoodDownPollen = 0.26;
     public static double hoodMinAngle = 5;
     public static double hoodMaxAngle = 20;
-    //linear hood distances (inches)
-    public static double hoodLinearMinDist = 20;
-    public static double hoodLinearMaxDist = 90;
 
-    public static double shooterHeight = 369 / 25.4;
+    public static double shooterHeight = 15.5;
     public static double hiveHeight = 60;
     public static double entryAngle = -30;
-    public static double hoodLogicDistThreshold = 60;
-    public static double closeShotDist = 25;
-    public static double closeLaunchAngle = 70.1;
 
 
     // Turret
@@ -78,8 +72,8 @@ public class Constants {
     public static double robotSideToCenter = 165 / 25.4;
     public static double robotBackToCenter = 198.27613 / 25.4;
 
-    public static double turretFrontCenterPosNectar = 0.515;
-    public static double turretFrontCenterPosPollen = 0.5;
+    public static double turretFrontCenterPosNectar = 0.51;
+    public static double turretFrontCenterPosPollen = 0.49;
     public static double turretServoDifferenceNectar = 0;
     public static double turretServoDifferencePollen = 0;
     public static double turretTrimNectar = 0;

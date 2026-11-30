@@ -27,14 +27,14 @@ public class Shooter {
     Robot robot;
 
     public static String[] shotPointsNectar = {
-            "20,1480", "30,1550", "40,1620", "50,1690", "60,1760", "70,1830", "80,2000", "90,2170", "100,2340",
+            "20,1380", "30,1450", "40,1450", "50,1540", "60,1570", "70,1720", "80,1880", "86,1940", "100,2060",
             "0,0", "0,0", "0,0", "0,0", "0,0", "0,0", "0,0"
     };
     public static String[] shotPointsPollen = {
-            "20,1175", "30,1265", "40,1300", "50,1400", "60,1480", "70,1550", "80,1600", "90,1670", "100,1740",
+            "20,1175", "30,1265", "40,1300", "50,1340", "60,1380", "70,1470", "80,1570", "90,1670", "100,1740",
             "0,0", "0,0", "0,0", "0,0", "0,0", "0,0", "0,0"
     };
-    public static int maxShotCurveDegree = 2;
+    public static int maxShotCurveDegree = 4;
 
     ShotTable shotTableNectar = new ShotTable();
     ShotTable shotTablePollen = new ShotTable();
@@ -144,16 +144,6 @@ public class Shooter {
         return Math.toDegrees(Math.atan(slope));
     }
 
-    public double calculateLaunchAngle(double distanceFromTarget){
-        double d = distanceFromTarget;
-        if(d >= hoodLogicDistThreshold || hoodLogicDistThreshold <= closeShotDist){
-            return entryLaunchAngle(d);
-        }
-        double thresholdAngle = entryLaunchAngle(hoodLogicDistThreshold);
-        double t = (d - closeShotDist) / (hoodLogicDistThreshold - closeShotDist);
-        return closeLaunchAngle + (thresholdAngle - closeLaunchAngle) * t;
-    }
-
     double hoodAngleFor(double launchAngle){
         return Math.max(hoodMinAngle, Math.min(hoodMaxAngle, 90 - launchAngle));
     }
@@ -261,24 +251,14 @@ public class Shooter {
 
     }
 
-    //linear hood: down (steep) at min dist, up (flat) at max dist, clamped
-    double linearHoodPosition(double dist, double hoodUp, double hoodDown){
-        double t = (dist - hoodLinearMinDist) / (hoodLinearMaxDist - hoodLinearMinDist);
-        t = Math.max(0, Math.min(1, t));
-        return hoodDown + t * (hoodUp - hoodDown);
-    }
-
     void aimHoods(){
-        //old angle based hood logic
-        //launchAngleNectar = calculateLaunchAngle(targetDistNectar);
-        //launchAnglePollen = calculateLaunchAngle(targetDistPollen);
-        //hoodAngleNectar = hoodAngleFor(launchAngleNectar);
-        //hoodAnglePollen = hoodAngleFor(launchAnglePollen);
-        //nectarHood.setPosition(hoodServoPosition(hoodAngleNectar, hoodUpNectar, hoodDownNectar) - 0.07);
-        //pollenHood.setPosition(hoodServoPosition(hoodAnglePollen, hoodUpPollen, hoodDownPollen));
-
-        nectarHood.setPosition(linearHoodPosition(hoodDistNectar, hoodUpNectar, hoodDownNectar));
-        pollenHood.setPosition(linearHoodPosition(hoodDistPollen, hoodUpPollen, hoodDownPollen));
+        //pure physics hood logic
+        launchAngleNectar = entryLaunchAngle(hoodDistNectar);
+        launchAnglePollen = entryLaunchAngle(hoodDistPollen);
+        hoodAngleNectar = hoodAngleFor(launchAngleNectar);
+        hoodAnglePollen = hoodAngleFor(launchAnglePollen);
+        nectarHood.setPosition(hoodServoPosition(hoodAngleNectar, hoodUpNectar, hoodDownNectar));
+        pollenHood.setPosition(hoodServoPosition(hoodAnglePollen, hoodUpPollen, hoodDownPollen));
     }
 
     void runFlywheels(boolean spin, double testingVelocityNectar, double testingVelocityPollen){
