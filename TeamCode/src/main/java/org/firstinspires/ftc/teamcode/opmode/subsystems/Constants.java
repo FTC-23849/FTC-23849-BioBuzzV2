@@ -5,6 +5,8 @@ import com.acmerobotics.dashboard.config.Config;
 @Config
 public class Constants {
     // Drivetrain
+    // pinpoint ticks per mm, 4 bar pod default is 19.89436789
+    public static double encoderResolution = 19.6;
     public static double turretLag = 0.1;
     public static double hoodLag = 0.2;
     public static double shooterLag = 0.2;

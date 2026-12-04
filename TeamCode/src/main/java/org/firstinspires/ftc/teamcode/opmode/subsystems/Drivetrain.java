@@ -208,8 +208,12 @@ public class Drivetrain {
         // values from the Pedro Pinpoint tuner, keep in sync with pedro/Constants.localizerConfig
         pinpoint.setOffsets(3.0247767891470847, 3.7503745612197035, DistanceUnit.INCH);
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.REVERSED);
-        pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        pinpoint.setEncoderResolution(encoderResolution, DistanceUnit.MM);
+        appliedResolution = encoderResolution;
     }
+
+    // last resolution sent to pinpoint
+    double appliedResolution = -1;
 
     public void brake(){
         LF.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -232,6 +236,11 @@ public class Drivetrain {
 
     public void update(boolean sotm){
         this.sotm = sotm;
+        // resend resolution only when dashboard changes it
+        if (encoderResolution != appliedResolution) {
+            pinpoint.setEncoderResolution(encoderResolution, DistanceUnit.MM);
+            appliedResolution = encoderResolution;
+        }
         pinpoint.update();
 
         double velX = pinpoint.getVelX(DistanceUnit.INCH);

@@ -137,6 +137,7 @@ public class Robot {
         telemetry.addData("SOTM tof (s)", dt.tof);
         telemetry.addData("Pinpoint encoder X", dt.pinpoint.getEncoderX());
         telemetry.addData("Pinpoint encoder Y", dt.pinpoint.getEncoderY());
+        telemetry.addData("Encoder resolution (ticks/mm)", Constants.encoderResolution);
         telemetry.addData("Battery voltage", shooter.batteryVoltage);
 
         telemetry.addLine("--- Nectar ---");
