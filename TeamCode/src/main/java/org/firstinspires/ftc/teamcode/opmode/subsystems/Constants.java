@@ -32,15 +32,15 @@ public class Constants {
     public static double
             intakePower = 1.000;
     public static double reverseIntakePower = -1.000;
-    public static double flowerIntakeDown = 0.71;
-    public static double flowerIntakeUp = 0.97;
+    public static double flowerIntakeDown = 0;
+    public static double flowerIntakeUp = 0.41;
     // Misc
 
     // Shooter
-    public static double blockBall = 0.71;
-    public static double releaseBall = 0.53;
+    public static double blockBall = 0.74;
+    public static double releaseBall = 0.57;
 
-    public static double kPNectar = 0.01;
+    public static double kPNectar = 0.015;
     public static double kINectar = 0.0;
     public static double kDNectar = 0.0;
     public static double kSNectar = 0.05;
