@@ -6,7 +6,7 @@ import com.acmerobotics.dashboard.config.Config;
 public class Constants {
     // Drivetrain
     // pinpoint ticks per mm, 4 bar pod default is 19.89436789
-    public static double encoderResolution = 19.6;
+    public static double encoderResolution = 19.89436789;
     public static double turretLag = 0.1;
     public static double hoodLag = 0.2;
     public static double shooterLag = 0.2;
@@ -74,7 +74,7 @@ public class Constants {
     public static double robotSideToCenter = 165 / 25.4;
     public static double robotBackToCenter = 198.27613 / 25.4;
 
-    public static double turretFrontCenterPosNectar = 0.51;
+    public static double turretFrontCenterPosNectar = 0.52;
     public static double turretFrontCenterPosPollen = 0.49;
     public static double turretServoDifferenceNectar = 0;
     public static double turretServoDifferencePollen = 0;
