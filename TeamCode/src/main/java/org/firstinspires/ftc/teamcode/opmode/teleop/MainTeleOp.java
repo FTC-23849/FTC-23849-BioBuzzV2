@@ -2,10 +2,12 @@ package org.firstinspires.ftc.teamcode.opmode.teleop;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
-import com.pedropathing.follower.Follower;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import static org.firstinspires.ftc.teamcode.opmode.subsystems.Constants.fiveBallReversalInterval;
+import static org.firstinspires.ftc.teamcode.opmode.subsystems.Constants.fiveBallReversalSpeed;
 import static org.firstinspires.ftc.teamcode.opmode.subsystems.Constants.powerAdjustmentStep;
 import static org.firstinspires.ftc.teamcode.opmode.subsystems.Constants.turretAdjustmentStep;
 import static org.firstinspires.ftc.teamcode.opmode.subsystems.Constants.turretFrontCenterPosNectar;
@@ -18,7 +20,6 @@ import org.firstinspires.ftc.teamcode.opmode.subsystems.Robot;
 @TeleOp(name = "Main TeleOp")
 public class MainTeleOp extends OpMode {
     private Robot robot;
-    private Follower follower;
     public static double turretPositionTestingNectar = turretFrontCenterPosNectar;
     public static double turretPositionTestingPollen = turretFrontCenterPosPollen;
     public static double flywheelSpeedTestingNectar = 2000;
@@ -27,7 +28,7 @@ public class MainTeleOp extends OpMode {
     public static double hoodPositionTestingPollen = 0.1;
     public static boolean showServoStates = false;
     public static boolean showCurrentDraw = false;
-    //gp2 dpad left/right or dashboard
+    //gp2 start/back or dashboard
     public static boolean testingShooter = false;
     public static boolean testingTurret = false;
     public static double turretAdjustmentPollen = 0;
@@ -38,9 +39,14 @@ public class MainTeleOp extends OpMode {
     public static double lockSettleSpeed = 2;
     public static double lockSettleTimeoutMs = 500;
     boolean locking = false;
+    boolean anchored = false;
     double lastLockX = 0, lastLockY = 0;
     com.qualcomm.robotcore.util.ElapsedTime lockLoopTimer = new com.qualcomm.robotcore.util.ElapsedTime();
     com.qualcomm.robotcore.util.ElapsedTime lockSettleTimer = new com.qualcomm.robotcore.util.ElapsedTime();
+    //reverse intake after letting go
+    boolean wasIntaking = false;
+    boolean reversing = false;
+    com.qualcomm.robotcore.util.ElapsedTime reversalTimer = new com.qualcomm.robotcore.util.ElapsedTime();
     boolean aim = false;
     boolean sotm = false;
     String alliance = "red";
@@ -49,7 +55,6 @@ public class MainTeleOp extends OpMode {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         robot = new Robot(hardwareMap, telemetry);
         robot.init();
-        follower = org.firstinspires.ftc.teamcode.opmode.Auto.pedro.Constants.create(hardwareMap);
         robot.dt.brake();
     }
 
@@ -73,10 +78,12 @@ public class MainTeleOp extends OpMode {
     @Override
     public void loop() {
         //pollen tuning
-        if(gamepad2.startWasReleased()){
+        if(gamepad2.dpadLeftWasReleased()){
+            //turret left
             turretAdjustmentPollen += turretAdjustmentStep;
         }
-        if(gamepad2.backWasReleased()){
+        if(gamepad2.dpadRightWasReleased()){
+            //turret right
             turretAdjustmentPollen -= turretAdjustmentStep;
         }
         if(gamepad2.dpadUpWasReleased()){
@@ -119,11 +126,11 @@ public class MainTeleOp extends OpMode {
         }
 
         //locks
-        if(gamepad2.dpadLeftWasReleased()){
+        if(gamepad2.startWasReleased()){
             //lock turret
             testingTurret = !testingTurret;
         }
-        if(gamepad2.dpadRightWasReleased()){
+        if(gamepad2.backWasReleased()){
             //lock flywheel and hood
             testingShooter = !testingShooter;
         }
@@ -172,10 +179,9 @@ public class MainTeleOp extends OpMode {
         telemetry.update();
         if(gamepad1.left_stick_button){
             //locked pos
-            if(!follower.holding()){
-                follower.update();
-                double x = follower.pose().x();
-                double y = follower.pose().y();
+            if(!anchored){
+                double x = robot.dt.getRobotPos().getX(DistanceUnit.INCH);
+                double y = robot.dt.getRobotPos().getY(DistanceUnit.INCH);
                 if(!locking){
                     //just pressed: start braking first
                     locking = true;
@@ -193,21 +199,19 @@ public class MainTeleOp extends OpMode {
                     lockLoopTimer.reset();
                     if(speed < lockSettleSpeed || lockSettleTimer.milliseconds() >= lockSettleTimeoutMs){
                         //stopped: lock where we ended up
-                        follower.hold(follower.pose());
-                        follower.update();
+                        robot.dt.setAnchor();
+                        anchored = true;
+                        robot.dt.runLockedPos();
                     }
                 }
                 lastLockX = x;
                 lastLockY = y;
             }else{
-                follower.update();
+                robot.dt.runLockedPos();
             }
         }else{
             locking = false;
-            if(follower.holding()){
-                follower.stop();
-                robot.dt.brake();
-            }
+            anchored = false;
             robot.dt.driveRobot(gamepad1);
         }
 
@@ -219,17 +223,36 @@ public class MainTeleOp extends OpMode {
         if(gamepad1.left_trigger > 0.7){
             //shoot, so stop blocking and run transfer
             robot.intake.transferBalls();
+            wasIntaking = false;
+            reversing = false;
         }else if(gamepad1.right_trigger > 0.7){
             //run intake
             robot.intake.runIntake();
+            wasIntaking = true;
+            reversing = false;
         }else if(gamepad1.left_bumper){
             //run intake with flower intake down
             robot.intake.runIntake();
+            wasIntaking = true;
+            reversing = false;
         }else if(gamepad1.a){
             //run intake in reverse
             robot.intake.reverseIntake();
+            wasIntaking = false;
+            reversing = false;
         }else{
-            robot.intake.stopIntake();
+            if(wasIntaking){
+                //intake just let go: start reversal
+                wasIntaking = false;
+                reversing = true;
+                reversalTimer.reset();
+            }
+            if(reversing && reversalTimer.milliseconds() < fiveBallReversalInterval){
+                robot.intake.reverseIntake(fiveBallReversalSpeed);
+            }else{
+                reversing = false;
+                robot.intake.stopIntake();
+            }
             robot.intake.flowerIntakeUp();
             robot.shooter.block();
         }

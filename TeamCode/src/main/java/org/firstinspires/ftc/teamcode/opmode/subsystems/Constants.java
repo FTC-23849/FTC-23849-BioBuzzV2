@@ -25,6 +25,17 @@ public class Constants {
     public static double sotmVelDeadbandLow = 2;
     public static double sotmBaseDt = 0.04;
     public static double sotmMaxAccel = 150;
+    //locked pos pid (from v1), error in cm and degrees
+    public static double kP_Lock = 0.21;
+    public static double kP_Lock_Small = 0.12;
+    public static double kD_Lock = 0.0007;
+    //use small kp when closer than this (cm)
+    public static double PIDDeadband = 3;
+    public static double kPRot_Lock = 0.15;
+    public static double kPRot_Lock_Small = 0.03;
+    public static double kDRot_Lock = 0.0002;
+    //use small rot kp when closer than this (deg)
+    public static double RotLockDeadband = 5;
 
     // Intake
     public static double transferSpeed = 1.0;
@@ -32,6 +43,9 @@ public class Constants {
     public static double
             intakePower = 1.000;
     public static double reverseIntakePower = -1.000;
+    //reverse after intake is let go (ms, power 0-1)
+    public static double fiveBallReversalInterval = 75;
+    public static double fiveBallReversalSpeed = 0.2;
     public static double flowerIntakeDown = 0;
     public static double flowerIntakeUp = 0.41;
     // Misc
@@ -40,7 +54,7 @@ public class Constants {
     public static double blockBall = 0.74;
     public static double releaseBall = 0.57;
 
-    public static double kPNectar = 0.015;
+    public static double kPNectar = 0.0055;
     public static double kINectar = 0.0;
     public static double kDNectar = 0.0;
     public static double kSNectar = 0.05;

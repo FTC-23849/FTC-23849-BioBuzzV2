@@ -30,6 +30,13 @@ public class Intake {
         leftIntake.setPower(reverseIntakePower);
         rightIntake.setPower(reverseIntakePower);
     }
+    //reverse at a custom speed
+    public void reverseIntake(double speed){
+        running = true;
+        outtaking = true;
+        leftIntake.setPower(-Math.abs(speed));
+        rightIntake.setPower(-Math.abs(speed));
+    }
 
     public void stopIntake(){
         running = false;

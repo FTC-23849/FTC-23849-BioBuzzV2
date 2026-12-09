@@ -25,6 +25,10 @@ public class Drivetrain {
     double accelX = 0, accelY = 0;
     double filtVelX = 0, filtVelY = 0;
     double filtOmega = 0;
+    //locked pos
+    double anchorX, anchorY, anchorHeading;
+    double lastXErrorLocked = 0, lastYErrorLocked = 0, lastHeadingErrorLocked = 0;
+    ElapsedTime lockTimer = new ElapsedTime();
 
     public Drivetrain(HardwareMap hwmap){
         this.hwmap = hwmap;
@@ -220,6 +224,58 @@ public class Drivetrain {
         LB.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         RF.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         RB.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
+    //save where we are now as the lock spot
+    public void setAnchor(){
+        Pose2D pos = pinpoint.getPosition();
+        anchorX = pos.getX(DistanceUnit.CM);
+        anchorY = pos.getY(DistanceUnit.CM);
+        anchorHeading = pos.getHeading(AngleUnit.DEGREES);
+        lastXErrorLocked = 0;
+        lastYErrorLocked = 0;
+        lastHeadingErrorLocked = 0;
+        lockTimer.reset();
+    }
+
+    //pid back to the anchor, same math as v1
+    public void runLockedPos(){
+        double dt = lockTimer.seconds();
+        lockTimer.reset();
+        if (dt <= 0) dt = 0.001;
+
+        Pose2D pos = pinpoint.getPosition();
+        double heading = pos.getHeading(AngleUnit.DEGREES);
+
+        //heading error, ccw positive
+        double headingError = anchorHeading - heading;
+        if (headingError > 180) headingError -= 360;
+        else if (headingError < -180) headingError += 360;
+        double headingD = (headingError - lastHeadingErrorLocked) / dt;
+        double kPRot = Math.abs(headingError) < RotLockDeadband ? kPRot_Lock_Small : kPRot_Lock;
+        double rotPower = kPRot * Math.signum(headingError) * Math.sqrt(Math.abs(headingError)) + kDRot_Lock * headingD;
+        lastHeadingErrorLocked = headingError;
+
+        //field error turned into robot frame (cm)
+        double ex = anchorX - pos.getX(DistanceUnit.CM);
+        double ey = anchorY - pos.getY(DistanceUnit.CM);
+        double h = Math.toRadians(heading);
+        double yError = ex * Math.cos(h) + ey * Math.sin(h);  //forward
+        double xError = ex * Math.sin(h) - ey * Math.cos(h);  //right
+        double dist = Math.hypot(ex, ey);
+
+        double xD = (xError - lastXErrorLocked) / dt;
+        double yD = (yError - lastYErrorLocked) / dt;
+        double kPLock = dist < PIDDeadband ? kP_Lock_Small : kP_Lock;
+        double xPower = kPLock * Math.signum(xError) * Math.sqrt(Math.abs(xError)) + kD_Lock * xD;
+        double yPower = kPLock * Math.signum(yError) * Math.sqrt(Math.abs(yError)) + kD_Lock * yD;
+        lastXErrorLocked = xError;
+        lastYErrorLocked = yError;
+
+        LF.setPower(Math.max(-1, Math.min(1, yPower + xPower - rotPower)));
+        RF.setPower(Math.max(-1, Math.min(1, yPower - xPower + rotPower)));
+        LB.setPower(Math.max(-1, Math.min(1, yPower - xPower - rotPower)));
+        RB.setPower(Math.max(-1, Math.min(1, yPower + xPower + rotPower)));
     }
 
     public void initLoop(){
