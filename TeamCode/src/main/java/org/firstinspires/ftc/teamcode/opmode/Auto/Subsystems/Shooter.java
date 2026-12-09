@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.opmode.Auto.Subsystems;
 
+import com.qualcomm.robotcore.hardware.DcMotorControllerEx;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorImplEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.opmode.subsystems.Misc;
@@ -11,8 +14,10 @@ public class Shooter {
     private final org.firstinspires.ftc.teamcode.opmode.subsystems.Shooter shooter;
     private final Turret nectarTurret, pollenTurret;
     private final Misc misc;
+    private final Robot robot;
 
     public Shooter(HardwareMap hwmap, Robot robot) {
+        this.robot = robot;
         this.shooter = robot.shooter;
         this.nectarTurret = robot.nectarTurret;
         this.pollenTurret = robot.pollenTurret;
@@ -25,6 +30,27 @@ public class Shooter {
         pollenTurret.init();
         misc.init();
         misc.start();
+    }
+
+    // Nectar flywheel stays off (turret still aims normally). Call after init().
+    // Swaps the nectar motor for one that always sends 0 power, so whatever the
+    // flywheel PID asks for, the motor never gets power. Velocity reads still work.
+    public void disableNectar() {
+        shooter.nectarShooter = new ZeroPowerMotor(shooter.nectarShooter);
+        shooter.nectarShooter.setPower(0);
+    }
+
+    // Same motor port, but setPower always sends 0
+    private static class ZeroPowerMotor extends DcMotorImplEx {
+        ZeroPowerMotor(DcMotorEx motor) {
+            super((DcMotorControllerEx) motor.getController(), motor.getPortNumber(),
+                    motor.getDirection(), motor.getMotorType());
+        }
+
+        @Override
+        public synchronized void setPower(double power) {
+            super.setPower(0);
+        }
     }
 
     public boolean canShoot(String alliance) {

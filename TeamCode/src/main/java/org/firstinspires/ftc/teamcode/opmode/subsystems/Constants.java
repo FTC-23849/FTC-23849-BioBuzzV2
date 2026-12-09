@@ -57,8 +57,8 @@ public class Constants {
 
     public static double hoodUpNectar = 0.46;
     public static double hoodDownNectar = 0.74;
-    public static double hoodUpPollen = 0.06;
-    public static double hoodDownPollen = 0.26;
+    public static double hoodDownPollen = 0.896;
+    public static double hoodUpPollen = 0.966;
     public static double hoodMinAngle = 5;
     public static double hoodMaxAngle = 20;
 
@@ -71,7 +71,7 @@ public class Constants {
     public static double nectarTurretOffset = 130.03936/ 25.4;
     public static double pollenTurretOffset = -79.06003 / 25.4;
 
-    public static double robotSideToCenter = 165 / 25.4;
+    public static double robotSideToCenter = 175 / 25.4; // used to be 165/25.4 added 10 cm to account for the metal thing in the corner
     public static double robotBackToCenter = 198.27613 / 25.4;
 
     public static double turretFrontCenterPosNectar = 0.52;

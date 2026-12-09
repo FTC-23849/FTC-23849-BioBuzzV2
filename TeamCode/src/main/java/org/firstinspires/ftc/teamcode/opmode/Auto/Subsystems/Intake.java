@@ -27,8 +27,8 @@ public class Intake {
         stopper = hwmap.get(ServoImplEx.class, "stopper");
         flowerIntake.setPwmRange(new PwmControl.PwmRange(500, 2500));
         stopper.setPwmRange(new PwmControl.PwmRange(500, 2500));
-        leftIntake.setDirection(DcMotorSimple.Direction.FORWARD);
-        rightIntake.setDirection(DcMotorSimple.Direction.REVERSE);
+        leftIntake.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightIntake.setDirection(DcMotorSimple.Direction.FORWARD);
 
     }
 
@@ -38,6 +38,8 @@ public class Intake {
         rightIntake.setPower(0.0);
 
         flowerIntake.setPosition(flowerIntakeUp);
+
+        stopper.setPosition(blockBall);
 
     }
 

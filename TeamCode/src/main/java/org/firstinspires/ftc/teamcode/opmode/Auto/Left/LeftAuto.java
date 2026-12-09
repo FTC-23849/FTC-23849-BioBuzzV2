@@ -42,13 +42,16 @@ public class LeftAuto extends OpMode {
     // Alliance whose AprilTags tip detection looks for. Pick it during init with gamepad1 or gamepad2 (X = blue, B = red).
     private String tipAlliance = "red";
 
+    // Bypass tip detection (always assume tipped). Toggle during init: dpad up = on, dpad down = off.
+    private boolean tipDetection = true;
+
     // Pedro
     private Follower follower;
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose secondary = poseFactory.of(57, 119, 270);
 
-    private final Pose startPos = poseFactory.of(61.5, 137.2, 180);
+    private final Pose startPos = poseFactory.of(61.5, 137.5, 180);
 
     private final Pose secondaryToRightPark = poseFactory.of(16, 95, 0);
     private final Pose secondaryToRightParkC1 = poseFactory.of(40, 95, 0);
@@ -121,6 +124,14 @@ public class LeftAuto extends OpMode {
             parkRight = false;
         }
 
+        if (gamepad1.dpad_up || gamepad2.dpad_up) {
+            tipDetection = true;
+        } else if (gamepad1.dpad_down || gamepad2.dpad_down) {
+            tipDetection = false;
+        }
+
+        telemetry.addData("Tip detection", tipDetection ? "ON" : "OFF (assume tipped)");
+        telemetry.addLine("gamepad1/2: dpad up = on, dpad down = off");
         telemetry.addData("Tip detection alliance", tipAlliance);
         telemetry.addLine("gamepad1/2: X = blue, B = red");
         telemetry.addData("Park side", parkRight ? "right" : "left");
@@ -133,7 +144,7 @@ public class LeftAuto extends OpMode {
     public void start() {
 
         // Built here (not in init) so it gets the alliance picked during init_loop
-        pathSelector = new PathSelector(follower, shooter, intake, robot, autoRobot, tipAlliance);
+        pathSelector = new PathSelector(follower, shooter, intake, robot, autoRobot, tipAlliance, tipDetection);
 
         schedule(autoRoutine());
 
