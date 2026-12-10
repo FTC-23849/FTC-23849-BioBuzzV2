@@ -43,9 +43,6 @@ public class RightAuto extends OpMode {
     // Alliance whose AprilTags tip detection looks for. Pick it during init with gamepad1 or gamepad2 (X = blue, B = red).
     private String tipAlliance = "red";
 
-    // Bypass tip detection (always assume tipped). Toggle during init: dpad up = on, dpad down = off.
-    private boolean tipDetection = true;
-
     // Timeout park: when PARK_TIME_LEFT_SECONDS are left, drop the routine and park
     private final ElapsedTime autoTimer = new ElapsedTime();
     private Command routine;
@@ -64,8 +61,8 @@ public class RightAuto extends OpMode {
     private final Pose lineToPrimaryControl1 = poseFactory.of(57, 6.8, 0);
     private final Pose primaryToSecondaryReverseControl1 = poseFactory.of(61, 72, 0);
 
-    private final Pose flower1 = poseFactory.of(14, 48, 180);
-    private final Pose flower2 = poseFactory.of(48, 130, 90);
+    private final Pose flower1 = poseFactory.of(12, 50, 180);
+    private final Pose flower2 = poseFactory.of(50, 130, 90);
 
     private final Pose primaryToFlower1C1 = poseFactory.of(40, 23, 0);
     private final Pose primaryToFlower1C2 = poseFactory.of(32, 48, 0);
@@ -105,12 +102,13 @@ public class RightAuto extends OpMode {
         return Paths.line(intakeLine, primary).constant(intakeLine);
     }
 
+    // Switch paths: built when the switch happens, facing front or back (whichever is closer), see AutoRobot.switchPath
     public Path primaryToSecondary() {
-        return Paths.curve(primary, primaryToSecondaryReverseControl1, secondary).constant(poseFactory.of(0, 0, 290));
+        return autoRobot.switchPath(primary, primaryToSecondaryReverseControl1, secondary);
     }
 
     public Path secondaryToPrimary() {
-        return Paths.curve(secondary, primaryToSecondaryReverseControl1, primary).constant(poseFactory.of(0, 0, 90));
+        return autoRobot.switchPath(secondary, primaryToSecondaryReverseControl1, primary);
     }
 
     public Path primaryToFlower1() {
@@ -122,11 +120,11 @@ public class RightAuto extends OpMode {
     }
 
     public Path flower1ToPrimary() {
-        return Paths.line(flower1, primary).linear(flower1, poseFactory.of(0, 0, 270));
+        return Paths.line(flower1, primary).reverseTangent();
     }
 
     public Path flower1ToSecondary() {
-        return Paths.curve(flower1, flower1ToSecondaryC1, flower1ToSecondaryC2, secondary).linear(flower1, poseFactory.of(0, 0, 90));
+        return Paths.curve(flower1, flower1ToSecondaryC1, flower1ToSecondaryC2, secondary).reverseTangent();
     }
 
     public Path primaryToFlower2() {
@@ -173,19 +171,19 @@ public class RightAuto extends OpMode {
                 autoRobot.followAndIntake(intakeLine()),
                 waitMs(AutoConstants.INTAKE_WAIT_TIME), // Let balls intake
                 pathSelector.toShootingSpot(lineToPrimary()),
-                pathSelector.shootAtBestSpot(primaryToSecondary()),
+                pathSelector.shootAtBestSpot(this::primaryToSecondary),
 
                 // Flower 1
                 pathSelector.toPickup(primaryToFlower1(), secondaryToFlower1(), true),
                 waitMs(AutoConstants.FLOWER_WAIT_TIME), // Let balls intake
-                pathSelector.toShootingSpot(flower1ToPrimary(), flower1ToSecondary(), false), // tip detection OFF: true = primary, false = secondary
-                pathSelector.shootAtBestSpot(primaryToSecondary(), secondaryToPrimary()),
+                pathSelector.toShootingSpot(flower1ToPrimary(), flower1ToSecondary()),
+                pathSelector.shootAtBestSpot(this::primaryToSecondary, this::secondaryToPrimary),
 
                 // Flower 2
                 pathSelector.toPickup(primaryToFlower2(), secondaryToFlower2(), true),
                 waitMs(AutoConstants.FLOWER_WAIT_TIME), // Let balls intake
-                pathSelector.toShootingSpot(flower2ToPrimary(), flower2ToSecondary(), false), // tip detection OFF: true = primary, false = secondary
-                pathSelector.shootAtBestSpot(primaryToSecondary(), secondaryToPrimary()),
+                pathSelector.toShootingSpot(flower2ToPrimary(), flower2ToSecondary()),
+                pathSelector.shootAtBestSpot(this::primaryToSecondary, this::secondaryToPrimary),
 
                 // Park
                 pathSelector.park(primaryToRightPark(), primaryToLeftPark(), secondaryToRightPark(), secondaryToLeftPark(), parkRight)
@@ -231,14 +229,6 @@ public class RightAuto extends OpMode {
             parkRight = false;
         }
 
-        if (gamepad1.dpad_up || gamepad2.dpad_up) {
-            tipDetection = true;
-        } else if (gamepad1.dpad_down || gamepad2.dpad_down) {
-            tipDetection = false;
-        }
-
-        telemetry.addData("Tip detection", tipDetection ? "ON" : "OFF (assume tipped)");
-        telemetry.addLine("gamepad1/2: dpad up = on, dpad down = off");
         telemetry.addData("Tip detection alliance", tipAlliance);
         telemetry.addLine("gamepad1/2: X = blue, B = red");
         telemetry.addData("Park side", parkRight ? "right" : "left");
@@ -251,7 +241,7 @@ public class RightAuto extends OpMode {
     public void start() {
 
         // Built here (not in init) so it gets the alliance picked during init_loop
-        pathSelector = new PathSelector(follower, shooter, intake, robot, autoRobot, tipAlliance, tipDetection);
+        pathSelector = new PathSelector(follower, shooter, intake, robot, autoRobot, tipAlliance);
 
         routine = autoRoutine();
         schedule(routine);

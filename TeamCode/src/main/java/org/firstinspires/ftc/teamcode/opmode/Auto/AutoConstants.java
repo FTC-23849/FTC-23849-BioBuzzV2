@@ -5,10 +5,14 @@ public class AutoConstants {
     public static final double INITIAL_WAIT_TIME = 1000;
     public static final double SHOOTING_START_DELAY = 500;
     public static final double SHOOTING_DELAY = 1000;
+    // Extra time the gate stays open in shootWhileFlower (feeding from the flower is slower)
+    public static final double FLOWER_SHOOTING_EXTRA_DELAY = 1000;
 
+    // Delay before the flower intake comes up when parking (park and timeout park)
+    public static final double PARK_FLOWER_UP_DELAY = 1000;
     public static final double LEAVE_FLOWER_UP_DELAY = 2000;
-    public static final double FLOWER_WAIT_TIME = 2000;
-    public static final double INTAKE_WAIT_TIME = 700;
+    public static final double FLOWER_WAIT_TIME = 1500;
+    public static final double INTAKE_WAIT_TIME = 500;
 
     public static final double TIP_DETECTION_WAIT_TIME = 300;
     public static final double TIP_DELAY = 1000;
