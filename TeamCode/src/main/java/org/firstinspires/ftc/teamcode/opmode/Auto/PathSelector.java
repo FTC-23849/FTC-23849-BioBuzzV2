@@ -10,6 +10,10 @@ import org.firstinspires.ftc.teamcode.opmode.Auto.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.opmode.Auto.Subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.opmode.subsystems.Robot;
 
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import java.util.function.Supplier;
+
 import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
@@ -29,9 +33,6 @@ public class PathSelector {
     // Separate from robot.alliance so a red-written auto can run on blue.
     private final String alliance;
 
-    // false = skip tip detection: always assume the hive is tipped (no waiting, no spot switching)
-    private final boolean tipDetection;
-
     // Which spot we're currently using. Sticks until that spot stops working.
     private boolean atPrimarySpot = true;
 
@@ -39,11 +40,6 @@ public class PathSelector {
     private boolean parkStarted = false;
 
     public PathSelector(Follower follower, Shooter shooter, Intake intake, Robot robot, AutoRobot autoRobot, String alliance) {
-        this(follower, shooter, intake, robot, autoRobot, alliance, true);
-    }
-
-    public PathSelector(Follower follower, Shooter shooter, Intake intake, Robot robot, AutoRobot autoRobot, String alliance, boolean tipDetection) {
-        this.tipDetection = tipDetection;
         this.follower = follower;
         this.shooter = shooter;
         this.intake = intake;
@@ -53,18 +49,9 @@ public class PathSelector {
     }
 
     // Drive from a pickup back to whichever spot we're currently using
-    // (raises the flower on the way if it's down)
+    // (intake off right away, flower raised on the way if it's down)
     public Command toShootingSpot(Path toPrimary, Path toSecondary) {
-        return lazy(() -> autoRobot.followLeavingFlower(atPrimarySpot ? toPrimary : toSecondary));
-    }
-
-    // Same, but when tip detection is OFF go to the spot given here instead
-    // (noTipPrimary: true = primary, false = secondary). With tip detection ON this is ignored.
-    public Command toShootingSpot(Path toPrimary, Path toSecondary, boolean noTipPrimary) {
-        return lazy(() -> {
-            if (!tipDetection) atPrimarySpot = noTipPrimary;
-            return autoRobot.followLeavingFlower(atPrimarySpot ? toPrimary : toSecondary);
-        });
+        return lazy(() -> autoRobot.followToShootingSpot(atPrimarySpot ? toPrimary : toSecondary));
     }
 
     // Only one path from this pickup, and it ends at the primary spot
@@ -77,20 +64,26 @@ public class PathSelector {
     public Command toShootingSpot(Path path, boolean endsAtPrimary) {
         return lazy(() -> {
             atPrimarySpot = endsAtPrimary;
-            return autoRobot.followLeavingFlower(path);
+            return autoRobot.followToShootingSpot(path);
         });
     }
 
     // Shoot from the current spot if the camera can see the target,
     // otherwise drive to the other spot (and stay on that one from now on) and shoot there
     public Command shootAtBestSpot(Path primaryToSecondary, Path secondaryToPrimary) {
+        return shootAtBestSpot(() -> primaryToSecondary, () -> secondaryToPrimary);
+    }
+
+    // Same, but the switch path is built at the moment of switching
+    // (so it can depend on the robot's heading right then)
+    public Command shootAtBestSpot(Supplier<Path> primaryToSecondary, Supplier<Path> secondaryToPrimary) {
         return sequential(
-                waitMs(tipDetection ? AutoConstants.TIP_DETECTION_WAIT_TIME : 0),
+                waitMs(AutoConstants.TIP_DETECTION_WAIT_TIME),
                 lazy(() -> {
-                    if (canShoot()) {
+                    if (shooter.canShoot(alliance)) {
                         return waitMs(0);
                     }
-                    Path switchPath = atPrimarySpot ? primaryToSecondary : secondaryToPrimary;
+                    Path switchPath = atPrimarySpot ? primaryToSecondary.get() : secondaryToPrimary.get();
                     atPrimarySpot = !atPrimarySpot;
                     return follow(follower, switchPath);
                 }),
@@ -103,21 +96,82 @@ public class PathSelector {
         return shootAtBestSpot(primaryToSecondary, true);
     }
 
+    public Command shootAtBestSpot(Supplier<Path> primaryToSecondary) {
+        return shootAtBestSpot(primaryToSecondary, true);
+    }
+
     // Only one switch path; say which spot it starts from (true = primary, false = secondary).
     // If the camera can't see the target but the robot is at the OTHER spot (no path from there),
     // it stays put and shoots anyway.
     public Command shootAtBestSpot(Path switchPath, boolean startsAtPrimary) {
+        return shootAtBestSpot(() -> switchPath, startsAtPrimary);
+    }
+
+    public Command shootAtBestSpot(Supplier<Path> switchPath, boolean startsAtPrimary) {
         return sequential(
-                waitMs(tipDetection ? AutoConstants.TIP_DETECTION_WAIT_TIME : 0),
+                waitMs(AutoConstants.TIP_DETECTION_WAIT_TIME),
                 lazy(() -> {
-                    if (canShoot() || atPrimarySpot != startsAtPrimary) {
+                    if (shooter.canShoot(alliance) || atPrimarySpot != startsAtPrimary) {
                         return waitMs(0);
                     }
                     atPrimarySpot = !atPrimarySpot;
-                    return follow(follower, switchPath);
+                    return follow(follower, switchPath.get());
                 }),
                 autoRobot.shoot()
         );
+    }
+
+    // For shooting while still at a flower (the flower intake is never raised here):
+    //   hive up (can shoot) -> shoot right here, gate open FLOWER_SHOOTING_EXTRA_DELAY longer
+    //   not up              -> don't shoot; wait FLOWER_WAIT_TIME (keep intaking from the flower),
+    //                          follow the path to the other spot, remember that spot, shoot normally
+    public Command shootWhileFlower(Path toOtherSpot) {
+        return shootWhileFlower(() -> toOtherSpot);
+    }
+
+    // Same, but the path is built at the moment of switching (only if you need that)
+    public Command shootWhileFlower(Supplier<Path> toOtherSpot) {
+        return sequential(
+                waitMs(AutoConstants.TIP_DETECTION_WAIT_TIME),
+                lazy(() -> {
+                    if (shooter.canShoot(alliance)) {
+                        return autoRobot.shoot(AutoConstants.FLOWER_SHOOTING_EXTRA_DELAY);
+                    }
+                    atPrimarySpot = !atPrimarySpot;
+                    return sequential(
+                            waitMs(AutoConstants.FLOWER_WAIT_TIME),
+                            follow(follower, toOtherSpot.get()),
+                            autoRobot.shoot()
+                    );
+                })
+        );
+    }
+
+    // At a flower: keep intaking for FLOWER_WAIT_TIME while watching the PRIMARY side hive.
+    // If the hive is seen up at any point during the wait -> go to primary, otherwise -> secondary.
+    // Remembers that spot from now on, turns the intake off and raises the flower on the way, then shoots normally.
+    public Command flowerThenShoot(Path toPrimary, Path toSecondary) {
+        return flowerThenShoot(() -> toPrimary, () -> toSecondary);
+    }
+
+    // Same, but the paths are built at the moment of driving (only if you need that)
+    public Command flowerThenShoot(Supplier<Path> toPrimary, Supplier<Path> toSecondary) {
+        return lazy(() -> {
+            ElapsedTime timer = new ElapsedTime();
+            boolean[] primaryUp = {false};
+            return sequential(
+                    intake.intakeOn(),
+                    waitUntil(() -> {
+                        if (shooter.canShoot(alliance)) primaryUp[0] = true;
+                        return timer.milliseconds() >= AutoConstants.FLOWER_WAIT_TIME;
+                    }),
+                    lazy(() -> {
+                        atPrimarySpot = primaryUp[0];
+                        return autoRobot.followToShootingSpot(atPrimarySpot ? toPrimary.get() : toSecondary.get());
+                    }),
+                    autoRobot.shoot()
+            );
+        });
     }
 
     // Drive to the next pickup from whichever spot we actually shot at
@@ -161,7 +215,7 @@ public class PathSelector {
             return parallel(
                     follow(follower, path),
                     intake.intakeOff(),
-                    intake.flowerUp()
+                    sequential(waitMs(AutoConstants.PARK_FLOWER_UP_DELAY), intake.flowerUp())
             );
         });
     }
@@ -175,7 +229,7 @@ public class PathSelector {
             return parallel(
                     follow(follower, parkRight ? toRight : toLeft),
                     intake.intakeOff(),
-                    intake.flowerUp()
+                    sequential(waitMs(AutoConstants.PARK_FLOWER_UP_DELAY), intake.flowerUp())
             );
         });
     }
@@ -205,7 +259,7 @@ public class PathSelector {
                     parallel(
                             toSpot,
                             intake.intakeOff(),
-                            intake.flowerUp()
+                            sequential(waitMs(AutoConstants.PARK_FLOWER_UP_DELAY), intake.flowerUp())
                     ),
                     park(primaryToRight, primaryToLeft, secondaryToRight, secondaryToLeft, parkRight)
             );
@@ -216,16 +270,10 @@ public class PathSelector {
     // wait AutoConstants.TIP_DELAY ms more for it to settle, then shoot
     public Command shootWhenTipped() {
         return sequential(
-                lazy(() -> tipDetection
-                        ? sequential(waitUntil(() -> canShoot()), waitMs(AutoConstants.TIP_DELAY))
-                        : waitMs(0)),
+                waitUntil(() -> shooter.canShoot(alliance)),
+                waitMs(AutoConstants.TIP_DELAY),
                 autoRobot.shoot()
         );
-    }
-
-    // Tip detection result, or always true when tip detection is bypassed
-    private boolean canShoot() {
-        return !tipDetection || shooter.canShoot(alliance);
     }
 
     // True once a park() has started (used to skip the timeout park)

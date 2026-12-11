@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmode.Auto.Right;
+package org.firstinspires.ftc.teamcode.opmode.Auto.Archive;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
@@ -14,10 +14,12 @@ import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.opmode.Auto.pedro.Constants;
 
+@Disabled
 // Copy of RightAuto that only drives the paths back to back (primary-spot route):
 // no shooting, no intake/flower, no waits, no tip detection, no timeout park.
 @Autonomous(name = "RightAuto Paths Only")

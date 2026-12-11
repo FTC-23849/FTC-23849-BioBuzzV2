@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmode.Auto.Right;
+package org.firstinspires.ftc.teamcode.opmode.Auto.Archive;
 
 import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.ivy.Scheduler.schedule;
@@ -16,6 +16,7 @@ import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -27,6 +28,7 @@ import org.firstinspires.ftc.teamcode.opmode.Auto.Subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.opmode.Auto.pedro.Constants;
 import org.firstinspires.ftc.teamcode.opmode.subsystems.Robot;
 
+@Disabled
 @Config
 @Autonomous(name = "RightAuto No Nectar")
 // Copy of RightAuto: nectar flywheel never turns on (turrets still aim normally)
@@ -43,9 +45,6 @@ public class RightAutoNoNectar extends OpMode {
 
     // Alliance whose AprilTags tip detection looks for. Pick it during init with gamepad1 or gamepad2 (X = blue, B = red).
     private String tipAlliance = "red";
-
-    // Bypass tip detection (always assume tipped). Toggle during init: dpad up = on, dpad down = off.
-    private boolean tipDetection = true;
 
     // Timeout park: when PARK_TIME_LEFT_SECONDS are left, drop the routine and park
     private final ElapsedTime autoTimer = new ElapsedTime();
@@ -106,12 +105,13 @@ public class RightAutoNoNectar extends OpMode {
         return Paths.line(intakeLine, primary).constant(intakeLine);
     }
 
+    // Switch paths: built when the switch happens, facing front or back (whichever is closer), see AutoRobot.switchPath
     public Path primaryToSecondary() {
-        return Paths.curve(primary, primaryToSecondaryReverseControl1, secondary).constant(poseFactory.of(0, 0, 290));
+        return autoRobot.switchPath(primary, primaryToSecondaryReverseControl1, secondary);
     }
 
     public Path secondaryToPrimary() {
-        return Paths.curve(secondary, primaryToSecondaryReverseControl1, primary).constant(poseFactory.of(0, 0, 90));
+        return autoRobot.switchPath(secondary, primaryToSecondaryReverseControl1, primary);
     }
 
     public Path primaryToFlower1() {
@@ -174,19 +174,19 @@ public class RightAutoNoNectar extends OpMode {
                 autoRobot.followAndIntake(intakeLine()),
                 waitMs(AutoConstants.INTAKE_WAIT_TIME), // Let balls intake
                 pathSelector.toShootingSpot(lineToPrimary()),
-                pathSelector.shootAtBestSpot(primaryToSecondary()),
+                pathSelector.shootAtBestSpot(this::primaryToSecondary),
 
                 // Flower 1
                 pathSelector.toPickup(primaryToFlower1(), secondaryToFlower1(), true),
                 waitMs(AutoConstants.FLOWER_WAIT_TIME), // Let balls intake
-                pathSelector.toShootingSpot(flower1ToPrimary(), flower1ToSecondary(), false), // tip detection OFF: true = primary, false = secondary
-                pathSelector.shootAtBestSpot(primaryToSecondary(), secondaryToPrimary()),
+                pathSelector.toShootingSpot(flower1ToPrimary(), flower1ToSecondary()),
+                pathSelector.shootAtBestSpot(this::primaryToSecondary, this::secondaryToPrimary),
 
                 // Flower 2
                 pathSelector.toPickup(primaryToFlower2(), secondaryToFlower2(), true),
                 waitMs(AutoConstants.FLOWER_WAIT_TIME), // Let balls intake
-                pathSelector.toShootingSpot(flower2ToPrimary(), flower2ToSecondary(), false), // tip detection OFF: true = primary, false = secondary
-                pathSelector.shootAtBestSpot(primaryToSecondary(), secondaryToPrimary()),
+                pathSelector.toShootingSpot(flower2ToPrimary(), flower2ToSecondary()),
+                pathSelector.shootAtBestSpot(this::primaryToSecondary, this::secondaryToPrimary),
 
                 // Park
                 pathSelector.park(primaryToRightPark(), primaryToLeftPark(), secondaryToRightPark(), secondaryToLeftPark(), parkRight)
@@ -233,14 +233,6 @@ public class RightAutoNoNectar extends OpMode {
             parkRight = false;
         }
 
-        if (gamepad1.dpad_up || gamepad2.dpad_up) {
-            tipDetection = true;
-        } else if (gamepad1.dpad_down || gamepad2.dpad_down) {
-            tipDetection = false;
-        }
-
-        telemetry.addData("Tip detection", tipDetection ? "ON" : "OFF (assume tipped)");
-        telemetry.addLine("gamepad1/2: dpad up = on, dpad down = off");
         telemetry.addData("Tip detection alliance", tipAlliance);
         telemetry.addLine("gamepad1/2: X = blue, B = red");
         telemetry.addData("Park side", parkRight ? "right" : "left");
@@ -253,7 +245,7 @@ public class RightAutoNoNectar extends OpMode {
     public void start() {
 
         // Built here (not in init) so it gets the alliance picked during init_loop
-        pathSelector = new PathSelector(follower, shooter, intake, robot, autoRobot, tipAlliance, tipDetection);
+        pathSelector = new PathSelector(follower, shooter, intake, robot, autoRobot, tipAlliance);
 
         routine = autoRoutine();
         schedule(routine);
