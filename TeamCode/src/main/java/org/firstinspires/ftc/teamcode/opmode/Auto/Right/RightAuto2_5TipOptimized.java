@@ -119,11 +119,11 @@ public class RightAuto2_5TipOptimized extends OpMode {
     }
 
     public Path flower1ToPrimary() {
-        return Paths.line(flower1, primary).linear(flower1, poseFactory.of(0, 0, 270));
+        return Paths.line(flower1, primary).reverseTangent();
     }
 
     public Path flower1ToSecondary() {
-        return Paths.curve(flower1, flower1ToSecondaryC1, flower1ToSecondaryC2, secondary).linear(flower1, poseFactory.of(0, 0, 90));
+        return Paths.curve(flower1, flower1ToSecondaryC1, flower1ToSecondaryC2, secondary).reverseTangent();
     }
 
     public Path primaryToFlower2() {
@@ -140,6 +140,13 @@ public class RightAuto2_5TipOptimized extends OpMode {
 
     public Path flower2ToSecondary() {
         return Paths.curve(flower2, flower2ToSecondaryC1, secondary).constant(poseFactory.of(0, 0, 90));
+    }
+
+    public Path flower2ToFlower1() {
+        return Paths.path(
+                Paths.line(flower2, primary).constant(flower2),
+                primaryToFlower1()
+        );
     }
 
     public Path primaryToRightPark() {
@@ -172,15 +179,13 @@ public class RightAuto2_5TipOptimized extends OpMode {
                 pathSelector.toShootingSpot(lineToPrimary()),
                 pathSelector.shootAtBestSpot(this::primaryToSecondary),
 
-                // Flower 1
-                pathSelector.toPickup(primaryToFlower1(), secondaryToFlower1(), true),
-                pathSelector.shootWhileFlower(flower1ToPrimary()),
-
                 // Flower 2
                 pathSelector.toPickup(primaryToFlower2(), secondaryToFlower2(), true),
-                waitMs(AutoConstants.FLOWER_WAIT_TIME), // Let balls intake
-                pathSelector.toShootingSpot(flower2ToPrimary(), flower2ToSecondary()),
-                pathSelector.shootAtBestSpot(this::primaryToSecondary, this::secondaryToPrimary),
+                pathSelector.shootWhileFlower(flower2ToPrimary()),
+
+                // Flower 1
+                pathSelector.toPickup(primaryToFlower1(), secondaryToFlower1(), true),
+                pathSelector.flowerThenShoot(flower1ToPrimary(), flower1ToSecondary()),
 
                 // Park
                 pathSelector.park(primaryToRightPark(), primaryToLeftPark(), secondaryToRightPark(), secondaryToLeftPark(), parkRight)
