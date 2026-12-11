@@ -47,6 +47,8 @@ public class MainTeleOp extends OpMode {
     boolean wasIntaking = false;
     boolean reversing = false;
     com.qualcomm.robotcore.util.ElapsedTime reversalTimer = new com.qualcomm.robotcore.util.ElapsedTime();
+    //flower intake toggle (gp1 left bumper)
+    boolean flowerOn = false;
     boolean aim = false;
     boolean sotm = false;
     String alliance = "red";
@@ -153,6 +155,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("cfg flywheelSpeedTestingNectar", flywheelSpeedTestingNectar);
         telemetry.addData("cfg flywheelSpeedTestingPollen", flywheelSpeedTestingPollen);
         telemetry.addData("Turret locked", testingTurret);
+        telemetry.addData("Flower intake", flowerOn);
         telemetry.addData("Flywheel locked", testingShooter);
         if(showServoStates){
             telemetry.addData("Flower intake servo pos", robot.intake.flowerIntake.getPosition());
@@ -220,6 +223,11 @@ public class MainTeleOp extends OpMode {
             aim = !aim;
         }
 
+        if(gamepad1.leftBumperWasPressed()){
+            //toggle flower intake
+            flowerOn = !flowerOn;
+        }
+
         if(gamepad1.left_trigger > 0.7){
             //shoot, so stop blocking and run transfer
             robot.intake.transferBalls();
@@ -230,7 +238,7 @@ public class MainTeleOp extends OpMode {
             robot.intake.runIntake();
             wasIntaking = true;
             reversing = false;
-        }else if(gamepad1.left_bumper){
+        }else if(flowerOn){
             //run intake with flower intake down
             robot.intake.runIntake();
             wasIntaking = true;
@@ -261,7 +269,7 @@ public class MainTeleOp extends OpMode {
             robot.shooter.release();
         }
 
-        if(gamepad1.left_bumper){
+        if(flowerOn){
             robot.intake.flowerIntakeDown();
         }
 
