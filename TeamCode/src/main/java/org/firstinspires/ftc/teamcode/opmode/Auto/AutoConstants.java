@@ -19,6 +19,6 @@ public class AutoConstants {
 
     // Auto period length and when to give up on the routine and park (seconds, not ms)
     public static final double AUTO_DURATION_SECONDS = 30;
-    public static final double PARK_TIME_LEFT_SECONDS = 5;
+    public static final double PARK_TIME_LEFT_SECONDS = 3;
 
 }
