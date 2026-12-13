@@ -54,6 +54,10 @@ public class Robot {
     }
 
     public void init(){
+        init(true);
+    }
+
+    public void init(boolean moveServos){
         hubs = hwmap.getAll(LynxModule.class);
         for (LynxModule hub : hubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
@@ -61,7 +65,7 @@ public class Robot {
         dt.init();
         intake.init();
         misc.init();
-        shooter.init();
+        shooter.init(moveServos);
         nectarTurret.init();
         pollenTurret.init();
     }
@@ -128,6 +132,7 @@ public class Robot {
         telemetry.addData("Pollen Turret Adjustment", turretAdjustmentPollen);
         telemetry.addData("Nectar Power Adjustment", powerAdjustmentNectar);
         telemetry.addData("Nectar Turret Adjustment", turretAdjustmentNectar);
+        telemetry.addData("Flower Adjustment", intake.flowerAdjustment);
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Aim", aim);
         telemetry.addData("Robot x", dt.getRobotPos().getX(DistanceUnit.INCH));

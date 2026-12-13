@@ -14,6 +14,7 @@ public class Intake {
     public ServoImplEx flowerIntake;
     public boolean running = false;
     public boolean outtaking = false;
+    public double flowerAdjustment = 0;
     public Intake(HardwareMap hwmap){
         this.hwmap = hwmap;
     }
@@ -30,7 +31,6 @@ public class Intake {
         leftIntake.setPower(reverseIntakePower);
         rightIntake.setPower(reverseIntakePower);
     }
-    //reverse at a custom speed
     public void reverseIntake(double speed){
         running = true;
         outtaking = true;
@@ -53,7 +53,7 @@ public class Intake {
     }
 
     public void flowerIntakeDown(){
-        flowerIntake.setPosition(flowerIntakeDown);
+        flowerIntake.setPosition(Math.max(0, Math.min(1, flowerIntakeDown + flowerAdjustment)));
     }
 
     public void flowerIntakeUp(){

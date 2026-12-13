@@ -150,7 +150,6 @@ public class Turret {
         }else if(aimTurret){
             setTurret(calculateTurretServoPosition(robot.dt.getRobotPos(turretLag, offsetFromCenter), robot.dt.getRobotAngle(turretLag)));
         }else{
-            //turret is centered, so it points straight forward relative to the robot
             turretAngle = 0;
             setTurret(frontCenterPos());
         }

@@ -25,7 +25,6 @@ public class Drivetrain {
     double accelX = 0, accelY = 0;
     double filtVelX = 0, filtVelY = 0;
     double filtOmega = 0;
-    //locked pos
     double anchorX, anchorY, anchorHeading;
     double lastXErrorLocked = 0, lastYErrorLocked = 0, lastHeadingErrorLocked = 0;
     ElapsedTime lockTimer = new ElapsedTime();
@@ -47,8 +46,6 @@ public class Drivetrain {
         RB.setPower((y + x - rx) / denominator);
     }
 
-    // Robot pushed into a corner with its back against the end wall and its side against the side wall.
-    // Center is (back-to-center) from the end wall and (side-to-center) from the side wall.
     public void relocalize(String alliance, boolean leftCorner){
         double x = 72 - robotBackToCenter;
         double y = 72 - robotSideToCenter;
@@ -207,16 +204,12 @@ public class Drivetrain {
         LB.setDirection(DcMotorEx.Direction.REVERSE);
         brake();
         pinpoint = hwmap.get(GoBildaPinpointDriver.class, "pinpoint");
-        // x offset = forward pod's sideways distance from center (left +)
-        // y offset = strafe pod's forward distance from center (forward +)
-        // values from the Pedro Pinpoint tuner, keep in sync with pedro/Constants.localizerConfig
         pinpoint.setOffsets(3.0447688065175935, 3.9758411918099474, DistanceUnit.INCH);
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.REVERSED);
         pinpoint.setEncoderResolution(encoderResolution, DistanceUnit.MM);
         appliedResolution = encoderResolution;
     }
 
-    // last resolution sent to pinpoint
     double appliedResolution = -1;
 
     public void brake(){
@@ -226,7 +219,6 @@ public class Drivetrain {
         RB.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
-    //save where we are now as the lock spot
     public void setAnchor(){
         Pose2D pos = pinpoint.getPosition();
         anchorX = pos.getX(DistanceUnit.CM);
@@ -238,7 +230,6 @@ public class Drivetrain {
         lockTimer.reset();
     }
 
-    //pid back to the anchor, same math as v1
     public void runLockedPos(){
         double dt = lockTimer.seconds();
         lockTimer.reset();
@@ -247,7 +238,6 @@ public class Drivetrain {
         Pose2D pos = pinpoint.getPosition();
         double heading = pos.getHeading(AngleUnit.DEGREES);
 
-        //heading error, ccw positive
         double headingError = anchorHeading - heading;
         if (headingError > 180) headingError -= 360;
         else if (headingError < -180) headingError += 360;
@@ -256,12 +246,11 @@ public class Drivetrain {
         double rotPower = kPRot * Math.signum(headingError) * Math.sqrt(Math.abs(headingError)) + kDRot_Lock * headingD;
         lastHeadingErrorLocked = headingError;
 
-        //field error turned into robot frame (cm)
         double ex = anchorX - pos.getX(DistanceUnit.CM);
         double ey = anchorY - pos.getY(DistanceUnit.CM);
         double h = Math.toRadians(heading);
-        double yError = ex * Math.cos(h) + ey * Math.sin(h);  //forward
-        double xError = ex * Math.sin(h) - ey * Math.cos(h);  //right
+        double yError = ex * Math.cos(h) + ey * Math.sin(h);
+        double xError = ex * Math.sin(h) - ey * Math.cos(h);
         double dist = Math.hypot(ex, ey);
 
         double xD = (xError - lastXErrorLocked) / dt;
@@ -292,7 +281,6 @@ public class Drivetrain {
 
     public void update(boolean sotm){
         this.sotm = sotm;
-        // resend resolution only when dashboard changes it
         if (encoderResolution != appliedResolution) {
             pinpoint.setEncoderResolution(encoderResolution, DistanceUnit.MM);
             appliedResolution = encoderResolution;

@@ -17,11 +17,6 @@ import org.firstinspires.ftc.teamcode.opmode.subsystems.Drivetrain;
 
 import java.util.List;
 
-//controls (gamepad1):
-//dpad up/down = select device
-//motor: left stick = power, X = reset encoder
-//servo: dpad left/right = target, bumpers = step size, A = enable, B = limp
-//servos don't move until you press A
 @TeleOp(name = "Hardware Tester", group = "Test")
 public class HardwareTester extends OpMode {
     static final String[] MOTOR_NAMES = {"LF", "RF", "LB", "RB", "leftIntake", "rightIntake", "nectarShooter", "pollenShooter"};
@@ -48,7 +43,6 @@ public class HardwareTester extends OpMode {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
 
-        //uses Drivetrain so motors and pinpoint match the robot
         dt = new Drivetrain(hardwareMap);
         dt.init();
 
@@ -86,7 +80,6 @@ public class HardwareTester extends OpMode {
             selected = (selected + 1) % deviceCount;
         }
 
-        //only selected motor runs
         for (int i = 0; i < motors.length; i++) {
             if (i == selected) {
                 motors[i].setPower(-gamepad1.left_stick_y);

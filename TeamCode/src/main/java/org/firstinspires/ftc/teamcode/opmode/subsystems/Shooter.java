@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmode.subsystems;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -27,14 +28,15 @@ public class Shooter {
     Robot robot;
 
     public static String[] shotPointsNectar = {
-            "20,1240", "30,1280", "40,1340", "50,1420", "60,1500", "70,1580", "80,1650", "86,1730", "100,1960",
-            "0,0", "0,0", "0,0", "0,0", "0,0", "0,0", "0,0"
+            "20,1300", "30,1350", "40,1390", "50,1450", "60,1540", "70,1630", "80,1740", "90,1820", "100,1900",
+            "0,0", "25,1320", "0,0", "0,0", "0,0", "0,0", "0,0"
     };
     public static String[] shotPointsPollen = {
-            "20,1145", "30,1225", "40,1260", "50,1340", "60,1440", "70,1560", "80,1660", "90,1670", "100,1740",
+            "20,1170", "30,1235", "40,1270", "50,1330", "60,1420", "70,1500", "80,1600", "90,1660", "100,1720",
             "0,0", "0,0", "0,0", "0,0", "0,0", "0,0", "0,0"
     };
-    public static int maxShotCurveDegree = 4;
+    public static int maxShotCurveDegreeNectar = 5;
+    public static int maxShotCurveDegreePollen = 5;
 
     ShotTable shotTableNectar = new ShotTable();
     ShotTable shotTablePollen = new ShotTable();
@@ -79,7 +81,6 @@ public class Shooter {
                     }
                     double dist = Double.parseDouble(parts[0].trim());
                     double vel = Double.parseDouble(parts[1].trim());
-                    //skip empty 0,0 slots
                     if(dist == 0 && vel == 0){
                         continue;
                     }
@@ -121,8 +122,8 @@ public class Shooter {
     }
 
     void refreshShotTables(){
-        shotTableNectar.refresh(shotPointsNectar, maxShotCurveDegree);
-        shotTablePollen.refresh(shotPointsPollen, maxShotCurveDegree);
+        shotTableNectar.refresh(shotPointsNectar, maxShotCurveDegreeNectar);
+        shotTablePollen.refresh(shotPointsPollen, maxShotCurveDegreePollen);
         shotTableErrorNectar = shotTableNectar.error;
         shotTableErrorPollen = shotTablePollen.error;
     }
@@ -135,21 +136,21 @@ public class Shooter {
         return shotTablePollen.speed(distanceFromTarget);
     }
 
-    double entryLaunchAngle(double d){
+    double entryLaunchAngle(double d, double hoodMin){
         if(d <= 0){
-            return 90 - hoodMinAngle;
+            return 90 - hoodMin;
         }
         double h = hiveHeight - shooterHeight;
         double slope = 2 * h / d - Math.tan(Math.toRadians(entryAngle));
         return Math.toDegrees(Math.atan(slope));
     }
 
-    double hoodAngleFor(double launchAngle){
-        return Math.max(hoodMinAngle, Math.min(hoodMaxAngle, 90 - launchAngle));
+    double hoodAngleFor(double launchAngle, double hoodMin, double hoodMax){
+        return Math.max(hoodMin, Math.min(hoodMax, 90 - launchAngle));
     }
 
-    double hoodServoPosition(double hoodAngle, double hoodUp, double hoodDown){
-        double t = (hoodAngle - hoodMinAngle) / (hoodMaxAngle - hoodMinAngle);
+    double hoodServoPosition(double hoodAngle, double hoodMin, double hoodMax, double hoodUp, double hoodDown){
+        double t = (hoodAngle - hoodMin) / (hoodMax - hoodMin);
         return hoodDown + t * (hoodUp - hoodDown);
     }
 
@@ -158,9 +159,9 @@ public class Shooter {
         Turret n = robot.nectarTurret, p = robot.pollenTurret;
         double[] goal = n.calculateGoalPos(robot.dt.getRobotPos());
         setTargets(goal,
-                n.calculateTurretPos(robot.dt.getRobotPos(shooterLag, n.offsetFromCenter)),
+                n.calculateTurretPos(robot.dt.getRobotPos(shooterLagNectar, n.offsetFromCenter)),
                 p.calculateTurretPos(robot.dt.getRobotPos(shooterLag, p.offsetFromCenter)));
-        double[] nectarHoodPos = n.calculateTurretPos(robot.dt.getRobotPos(hoodLag, n.offsetFromCenter));
+        double[] nectarHoodPos = n.calculateTurretPos(robot.dt.getRobotPos(hoodLagNectar, n.offsetFromCenter));
         double[] pollenHoodPos = p.calculateTurretPos(robot.dt.getRobotPos(hoodLag, p.offsetFromCenter));
         hoodDistNectar = Math.hypot(goal[0] - nectarHoodPos[0], goal[1] - nectarHoodPos[1]);
         hoodDistPollen = Math.hypot(goal[0] - pollenHoodPos[0], goal[1] - pollenHoodPos[1]);
@@ -202,6 +203,15 @@ public class Shooter {
         motor.setPower(0);
     }
 
+    boolean flywheelBrake = false;
+    public void setFlywheelBrake(boolean brake){
+        if(brake == flywheelBrake) return;
+        flywheelBrake = brake;
+        DcMotor.ZeroPowerBehavior zpb = brake ? DcMotor.ZeroPowerBehavior.BRAKE : DcMotor.ZeroPowerBehavior.FLOAT;
+        nectarShooter.setZeroPowerBehavior(zpb);
+        pollenShooter.setZeroPowerBehavior(zpb);
+    }
+
     public Shooter(HardwareMap hwmap, Robot robot){
         this.hwmap = hwmap;
         this.robot = robot;
@@ -216,8 +226,15 @@ public class Shooter {
     }
 
     public void init(){
+        init(true);
+    }
+
+    public void init(boolean moveHoods){
         nectarShooter = hwmap.get(DcMotorEx.class, "nectarShooter");
         pollenShooter = hwmap.get(DcMotorEx.class, "pollenShooter");
+        nectarShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        pollenShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        flywheelBrake = false;
         nectarHood = hwmap.get(ServoImplEx.class, "nectarHood");
         pollenHood = hwmap.get(ServoImplEx.class, "pollenHood");
         stopper = hwmap.get(ServoImplEx.class, "stopper");
@@ -235,8 +252,11 @@ public class Shooter {
         nectarShooter.setDirection(DcMotorSimple.Direction.REVERSE);
         pollenShooter.setDirection(DcMotorSimple.Direction.REVERSE);
         nectarHood.setDirection(Servo.Direction.REVERSE);
-        nectarHood.setPosition(hoodUpNectar);
-        pollenHood.setPosition(hoodUpPollen);
+        //teleop skips this so nothing moves in init
+        if(moveHoods){
+            nectarHood.setPosition(hoodUpNectar);
+            pollenHood.setPosition(hoodUpPollen);
+        }
     }
 
     public void initLoop(){
@@ -252,13 +272,12 @@ public class Shooter {
     }
 
     void aimHoods(){
-        //pure physics hood logic
-        launchAngleNectar = entryLaunchAngle(hoodDistNectar);
-        launchAnglePollen = entryLaunchAngle(hoodDistPollen);
-        hoodAngleNectar = hoodAngleFor(launchAngleNectar);
-        hoodAnglePollen = hoodAngleFor(launchAnglePollen);
-        nectarHood.setPosition(hoodServoPosition(hoodAngleNectar, hoodUpNectar, hoodDownNectar));
-        pollenHood.setPosition(hoodServoPosition(hoodAnglePollen, hoodUpPollen, hoodDownPollen));
+        launchAngleNectar = entryLaunchAngle(hoodDistNectar, hoodMinAngleNectar);
+        launchAnglePollen = entryLaunchAngle(hoodDistPollen, hoodMinAnglePollen);
+        hoodAngleNectar = hoodAngleFor(launchAngleNectar, hoodMinAngleNectar, hoodMaxAngleNectar);
+        hoodAnglePollen = hoodAngleFor(launchAnglePollen, hoodMinAnglePollen, hoodMaxAnglePollen);
+        nectarHood.setPosition(hoodServoPosition(hoodAngleNectar, hoodMinAngleNectar, hoodMaxAngleNectar, hoodUpNectar, hoodDownNectar));
+        pollenHood.setPosition(hoodServoPosition(hoodAnglePollen, hoodMinAnglePollen, hoodMaxAnglePollen, hoodUpPollen, hoodDownPollen));
     }
 
     void runFlywheels(boolean spin, double testingVelocityNectar, double testingVelocityPollen){
