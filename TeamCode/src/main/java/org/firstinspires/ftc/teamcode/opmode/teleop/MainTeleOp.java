@@ -147,7 +147,7 @@ public class MainTeleOp extends OpMode {
         robot.flywheelSpeedTestingNectar = flywheelSpeedTestingNectar;
         robot.flywheelSpeedTestingPollen = flywheelSpeedTestingPollen;
         robot.misc.showCurrentDraw = showCurrentDraw;
-        robot.update(aim, sotm || gamepad1.left_stick_button, alliance);
+        robot.update(aim, sotm || gamepad1.right_bumper, alliance);
         robot.addTelemetry();
         telemetry.addData("cfg flywheelSpeedTestingNectar", flywheelSpeedTestingNectar);
         telemetry.addData("cfg flywheelSpeedTestingPollen", flywheelSpeedTestingPollen);
@@ -176,7 +176,7 @@ public class MainTeleOp extends OpMode {
             }
         }
         telemetry.update();
-        if(gamepad1.left_stick_button){
+        if(gamepad1.right_bumper){
             if(!anchored){
                 double x = robot.dt.getRobotPos().getX(DistanceUnit.INCH);
                 double y = robot.dt.getRobotPos().getY(DistanceUnit.INCH);

@@ -6,7 +6,7 @@ import com.acmerobotics.dashboard.config.Config;
 public class Constants {
     // Drivetrain
     public static double encoderResolution = 19.89436789;
-    public static double turretLag = 0.13;
+    public static double turretLag = 0.23;
     public static double hoodLag = 0.2;
     public static double shooterLag = 0.22;
     public static double hoodLagNectar = 0.2;

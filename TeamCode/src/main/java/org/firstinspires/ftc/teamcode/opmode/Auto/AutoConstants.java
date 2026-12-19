@@ -14,7 +14,7 @@ public class AutoConstants {
     public static final double FLOWER_WAIT_TIME = 1500;
     public static final double INTAKE_WAIT_TIME = 500;
 
-    public static final double TIP_DETECTION_WAIT_TIME = 300;
+    public static final double TIP_DETECTION_WAIT_TIME = 500;
     public static final double TIP_DELAY = 1000;
 
     // Auto period length and when to give up on the routine and park (seconds, not ms)
