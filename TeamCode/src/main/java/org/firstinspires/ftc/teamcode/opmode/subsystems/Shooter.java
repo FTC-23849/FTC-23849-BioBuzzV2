@@ -154,13 +154,19 @@ public class Shooter {
         return hoodDown + t * (hoodUp - hoodDown);
     }
 
+    public double awayFraction = 0.5, flywheelLagNectar = 0, flywheelLagPollen = 0;
+
     //each turret gets its own virtual pose, flywheel uses shooterLag and hood uses hoodLag
+    //flywheel speeds up slower than it slows down so driving away gets its own lag
     void calculateTargetDistsSotm(){
         Turret n = robot.nectarTurret, p = robot.pollenTurret;
         double[] goal = n.calculateGoalPos(robot.dt.getRobotPos());
+        awayFraction = robot.dt.awayFraction(goal[0], goal[1]);
+        flywheelLagNectar = shooterLagNectarToward + awayFraction * (shooterLagNectarAway - shooterLagNectarToward);
+        flywheelLagPollen = shooterLagToward + awayFraction * (shooterLagAway - shooterLagToward);
         setTargets(goal,
-                n.calculateTurretPos(robot.dt.getRobotPos(shooterLagNectar, n.offsetFromCenter, true)),
-                p.calculateTurretPos(robot.dt.getRobotPos(shooterLag, p.offsetFromCenter, false)));
+                n.calculateTurretPos(robot.dt.getRobotPos(flywheelLagNectar, n.offsetFromCenter, true)),
+                p.calculateTurretPos(robot.dt.getRobotPos(flywheelLagPollen, p.offsetFromCenter, false)));
         double[] nectarHoodPos = n.calculateTurretPos(robot.dt.getRobotPos(hoodLagNectar, n.offsetFromCenter, true));
         double[] pollenHoodPos = p.calculateTurretPos(robot.dt.getRobotPos(hoodLag, p.offsetFromCenter, false));
         hoodDistNectar = Math.hypot(goal[0] - nectarHoodPos[0], goal[1] - nectarHoodPos[1]);

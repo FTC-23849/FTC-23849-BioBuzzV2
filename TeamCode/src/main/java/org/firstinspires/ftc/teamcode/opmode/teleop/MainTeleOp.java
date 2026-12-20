@@ -149,6 +149,15 @@ public class MainTeleOp extends OpMode {
         robot.misc.showCurrentDraw = showCurrentDraw;
         robot.update(aim, sotm || gamepad1.right_bumper, alliance);
         robot.addTelemetry();
+        //sotm filter graphs
+        telemetry.addData("raw vel x", robot.dt.rawVelX);
+        telemetry.addData("filt vel x", robot.dt.filtVelX);
+        telemetry.addData("raw vel y", robot.dt.rawVelY);
+        telemetry.addData("filt vel y", robot.dt.filtVelY);
+        telemetry.addData("accel x", robot.dt.accelX);
+        telemetry.addData("accel y", robot.dt.accelY);
+        telemetry.addData("raw omega", robot.dt.rawOmega);
+        telemetry.addData("filt omega", robot.dt.filtOmega);
         telemetry.addData("cfg flywheelSpeedTestingNectar", flywheelSpeedTestingNectar);
         telemetry.addData("cfg flywheelSpeedTestingPollen", flywheelSpeedTestingPollen);
         telemetry.addData("Turret locked", testingTurret);

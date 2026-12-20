@@ -22,9 +22,10 @@ public class Drivetrain {
     public boolean sotm = false;
     public double tofNectar = 0, tofPollen = 0;
     ElapsedTime accelTimer = new ElapsedTime();
-    double accelX = 0, accelY = 0;
-    double filtVelX = 0, filtVelY = 0;
-    double filtOmega = 0;
+    public double accelX = 0, accelY = 0;
+    public double filtVelX = 0, filtVelY = 0;
+    public double filtOmega = 0;
+    public double rawVelX = 0, rawVelY = 0, rawOmega = 0;
     double anchorX, anchorY, anchorHeading;
     double lastXErrorLocked = 0, lastYErrorLocked = 0, lastHeadingErrorLocked = 0;
     ElapsedTime lockTimer = new ElapsedTime();
@@ -67,6 +68,18 @@ public class Drivetrain {
     static double ramp(double value, double low, double high) {
         if (high <= low) return value >= high ? 1 : 0;
         return Math.max(0, Math.min(1, (value - low) / (high - low)));
+    }
+
+    //0 = driving toward the goal, 1 = driving away, fades in between
+    public double awayFraction(double goalX, double goalY) {
+        if (!sotm) return 0.5;
+        Pose2D pos = pinpoint.getPosition();
+        double dx = pos.getX(DistanceUnit.INCH) - goalX;
+        double dy = pos.getY(DistanceUnit.INCH) - goalY;
+        double d = Math.hypot(dx, dy);
+        if (d < 1e-6) return 0.5;
+        double radial = (filtVelX * dx + filtVelY * dy) / d;
+        return ramp(radial, -sotmVelDeadband, sotmVelDeadband);
     }
 
     double getOmega() {
@@ -303,6 +316,8 @@ public class Drivetrain {
 
         double velX = pinpoint.getVelX(DistanceUnit.INCH);
         double velY = pinpoint.getVelY(DistanceUnit.INCH);
+        rawVelX = velX;
+        rawVelY = velY;
         double dt = Math.min(accelTimer.seconds(), 0.2);
         accelTimer.reset();
         double steps = dt / sotmBaseDt;
@@ -320,6 +335,7 @@ public class Drivetrain {
             accelY += (beta / dt) * resY;
         }
         double omega = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
+        rawOmega = omega;
         filtOmega += scaleGain(sotmOmegaFilter, steps) * (omega - filtOmega);
     }
 

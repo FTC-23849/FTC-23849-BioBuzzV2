@@ -6,23 +6,25 @@ import com.acmerobotics.dashboard.config.Config;
 public class Constants {
     // Drivetrain
     public static double encoderResolution = 19.89436789;
-    public static double turretLag = 0.23;
+    public static double turretLag = 0.05;
     public static double hoodLag = 0.2;
-    public static double shooterLag = 0.22;
+    public static double shooterLagAway = 1.32;
+    public static double shooterLagToward = 0.44;
     public static double hoodLagNectar = 0.2;
-    public static double shooterLagNectar = 0.35;
+    public static double shooterLagNectarAway = 0.35;
+    public static double shooterLagNectarToward = 0.35;
     public static double sotmTimeOfFlight = 0.5;
     public static String[] sotmTofPointsNectar = {"25,0.604", "30,0.630", "40,0.659", "50,0.736", "60,0.810", "70,0.872", "80,0.965", "90,0.994"};
     public static String[] sotmTofPointsPollen = {"25,0.517", "30,0.544", "40,0.579", "50,0.653", "60,0.722", "70,0.778", "80,0.863", "90,0.892"};
     public static int sotmIterations = 3;
-    public static double sotmVelAlpha = 0.6;
-    public static double sotmVelBeta = 0.08;
+    public static double sotmVelAlpha = 0.4;
+    public static double sotmVelBeta = 0.2;
     public static double sotmVelScale = 0.85;
     public static double sotmOmegaFilter = 0.3;
-    public static double sotmOmegaDeadband = 5.73;
-    public static double sotmOmegaDeadbandLow = 2;
-    public static double sotmVelDeadband = 6;
-    public static double sotmVelDeadbandLow = 2;
+    public static double sotmOmegaDeadband = 9;
+    public static double sotmOmegaDeadbandLow = 6;
+    public static double sotmVelDeadband = 3.7;
+    public static double sotmVelDeadbandLow = 0.7;
     public static double sotmBaseDt = 0.04;
     public static double sotmMaxAccel = 150;
     public static double kP_Lock = 0.21;
@@ -56,7 +58,7 @@ public class Constants {
     public static double kSNectar = 0.05;
     public static double kVNectar = 0.00030;
 
-    public static double kPPollen = 0.00355;
+    public static double kPPollen = 0.00655;
     public static double kIPollen = 0.0;
     public static double kDPollen = 0.0;
     public static double kSPollen = 0.06;

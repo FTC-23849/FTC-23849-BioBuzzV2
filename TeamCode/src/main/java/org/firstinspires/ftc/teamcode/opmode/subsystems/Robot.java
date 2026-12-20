@@ -141,6 +141,9 @@ public class Robot {
         telemetry.addData("SOTM", dt.sotm);
         telemetry.addData("SOTM tof nectar (s)", dt.tofNectar);
         telemetry.addData("SOTM tof pollen (s)", dt.tofPollen);
+        telemetry.addData("SOTM away fraction (0 toward, 1 away)", shooter.awayFraction);
+        telemetry.addData("Flywheel lag nectar (s)", shooter.flywheelLagNectar);
+        telemetry.addData("Flywheel lag pollen (s)", shooter.flywheelLagPollen);
         telemetry.addData("Pinpoint encoder X", dt.pinpoint.getEncoderX());
         telemetry.addData("Pinpoint encoder Y", dt.pinpoint.getEncoderY());
         telemetry.addData("Encoder resolution (ticks/mm)", Constants.encoderResolution);
