@@ -60,17 +60,17 @@ public class RightAuto2_5TipOptimized extends OpMode {
     private final Pose lineToPrimaryControl1 = poseFactory.of(57, 6.8, 0);
     private final Pose primaryToSecondaryReverseControl1 = poseFactory.of(61, 72, 0);
 
-    private final Pose flower1 = poseFactory.of(14, 48, 180);
-    private final Pose flower2 = poseFactory.of(48, 130, 90);
+    private final Pose flower1 = poseFactory.of(14, 49, 180);
+    private final Pose flower2 = poseFactory.of(49, 128, 90);
 
     private final Pose primaryToFlower1C1 = poseFactory.of(40, 23, 0);
-    private final Pose primaryToFlower1C2 = poseFactory.of(32, 48, 0);
+    private final Pose primaryToFlower1C2 = poseFactory.of(32, 49, 0);
 
     private final Pose primaryToFlower2C1 = poseFactory.of(70, 85, 0);
     private final Pose primaryToFlower2C2 = poseFactory.of(48, 110, 0);
 
     private final Pose secondaryToFlower1C1 = poseFactory.of(16, 119, 0);
-    private final Pose secondaryToFlower1C2 = poseFactory.of(56, 46, 0);
+    private final Pose secondaryToFlower1C2 = poseFactory.of(56, 49, 0);
 
     private final Pose secondaryToFlower2C1 = poseFactory.of(48, 100, 0);
 
@@ -144,8 +144,8 @@ public class RightAuto2_5TipOptimized extends OpMode {
 
     public Path flower2ToFlower1() {
         return Paths.path(
-                Paths.line(flower2, primary).constant(flower2),
-                primaryToFlower1()
+                Paths.line(flower2, secondary).constant(flower2),
+                secondaryToFlower1().tangent()
         );
     }
 
@@ -184,7 +184,7 @@ public class RightAuto2_5TipOptimized extends OpMode {
                 pathSelector.shootWhileFlower(flower2ToPrimary()),
 
                 // Flower 1
-                pathSelector.toPickup(primaryToFlower1(), secondaryToFlower1(), true),
+                pathSelector.toPickup(primaryToFlower1(), flower2ToFlower1(), true),
                 pathSelector.flowerThenShoot(flower1ToPrimary(), flower1ToSecondary()),
 
                 // Park

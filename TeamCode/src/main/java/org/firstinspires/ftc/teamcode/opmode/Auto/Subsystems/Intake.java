@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.opmode.Auto.Subsystems;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -9,6 +11,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 import static org.firstinspires.ftc.teamcode.opmode.subsystems.Constants.*;
+
+import org.firstinspires.ftc.teamcode.opmode.subsystems.Constants;
 
 public class Intake {
 
@@ -63,16 +67,30 @@ public class Intake {
 
     }
 
-    public Command intakeOff() {
+//    public Command intakeOff() {
+//
+//        return Command.build()
+//                .setStart(() -> {
+//                    leftIntake.setPower(0.0);
+//                    rightIntake.setPower(0.0);
+//                })
+//                .setDone(() -> true)
+//                .requiring(leftIntake, rightIntake);
+//
+//    }
 
-        return Command.build()
-                .setStart(() -> {
+    public Command intakeOff() {
+        return sequential(
+                instant(() -> {
+                    leftIntake.setPower(fiveBallReversalSpeed);
+                    rightIntake.setPower(fiveBallReversalInterval);
+                }),
+                waitMs(fiveBallReversalInterval),
+                instant(() -> {
                     leftIntake.setPower(0.0);
                     rightIntake.setPower(0.0);
                 })
-                .setDone(() -> true)
-                .requiring(leftIntake, rightIntake);
-
+        ).requiring(leftIntake, rightIntake);
     }
 
     public Command flowerDown() {
