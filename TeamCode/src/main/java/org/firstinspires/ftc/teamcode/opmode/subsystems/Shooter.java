@@ -159,10 +159,10 @@ public class Shooter {
         Turret n = robot.nectarTurret, p = robot.pollenTurret;
         double[] goal = n.calculateGoalPos(robot.dt.getRobotPos());
         setTargets(goal,
-                n.calculateTurretPos(robot.dt.getRobotPos(shooterLagNectar, n.offsetFromCenter)),
-                p.calculateTurretPos(robot.dt.getRobotPos(shooterLag, p.offsetFromCenter)));
-        double[] nectarHoodPos = n.calculateTurretPos(robot.dt.getRobotPos(hoodLagNectar, n.offsetFromCenter));
-        double[] pollenHoodPos = p.calculateTurretPos(robot.dt.getRobotPos(hoodLag, p.offsetFromCenter));
+                n.calculateTurretPos(robot.dt.getRobotPos(shooterLagNectar, n.offsetFromCenter, true)),
+                p.calculateTurretPos(robot.dt.getRobotPos(shooterLag, p.offsetFromCenter, false)));
+        double[] nectarHoodPos = n.calculateTurretPos(robot.dt.getRobotPos(hoodLagNectar, n.offsetFromCenter, true));
+        double[] pollenHoodPos = p.calculateTurretPos(robot.dt.getRobotPos(hoodLag, p.offsetFromCenter, false));
         hoodDistNectar = Math.hypot(goal[0] - nectarHoodPos[0], goal[1] - nectarHoodPos[1]);
         hoodDistPollen = Math.hypot(goal[0] - pollenHoodPos[0], goal[1] - pollenHoodPos[1]);
     }

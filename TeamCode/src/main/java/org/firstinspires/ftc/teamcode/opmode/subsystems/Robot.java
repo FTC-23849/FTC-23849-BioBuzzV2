@@ -139,7 +139,8 @@ public class Robot {
         telemetry.addData("Robot y", dt.getRobotPos().getY(DistanceUnit.INCH));
         telemetry.addData("Robot heading (deg)", dt.getRobotAngle());
         telemetry.addData("SOTM", dt.sotm);
-        telemetry.addData("SOTM tof (s)", dt.tof);
+        telemetry.addData("SOTM tof nectar (s)", dt.tofNectar);
+        telemetry.addData("SOTM tof pollen (s)", dt.tofPollen);
         telemetry.addData("Pinpoint encoder X", dt.pinpoint.getEncoderX());
         telemetry.addData("Pinpoint encoder Y", dt.pinpoint.getEncoderY());
         telemetry.addData("Encoder resolution (ticks/mm)", Constants.encoderResolution);

@@ -20,7 +20,7 @@ public class Drivetrain {
     public DcMotorEx LF, RF, LB, RB;
     public GoBildaPinpointDriver pinpoint;
     public boolean sotm = false;
-    public double tof = 0;
+    public double tofNectar = 0, tofPollen = 0;
     ElapsedTime accelTimer = new ElapsedTime();
     double accelX = 0, accelY = 0;
     double filtVelX = 0, filtVelY = 0;
@@ -76,7 +76,8 @@ public class Drivetrain {
     //virtual robot center for a turret L seconds ahead
     //lever = that turret's offset along the heading, prediction is done at the turret
     //then turned back into a center pose so calculateTurretPos still works
-    public Pose2D getRobotPos(double L, double lever){
+    //nectar picks which tof table to use
+    public Pose2D getRobotPos(double L, double lever, boolean nectar){
         Pose2D pos = pinpoint.getPosition();
         double heading = pos.getHeading(AngleUnit.DEGREES);
         if (!sotm) {
@@ -117,18 +118,20 @@ public class Drivetrain {
         double releaseVelX = (velX - Math.toRadians(omega) * ry) * sotmVelScale;
         double releaseVelY = (velY + Math.toRadians(omega) * rx) * sotmVelScale;
 
-        double predX = releaseX + releaseVelX * sotmTimeOfFlight;
-        double predY = releaseY + releaseVelY * sotmTimeOfFlight;
+        double tof = sotmTimeOfFlight;
+        double predX = releaseX + releaseVelX * tof;
+        double predY = releaseY + releaseVelY * tof;
         if (robot != null && robot.alliance != null) {
+            TofTable table = nectar ? nectarTof : pollenTof;
             for (int i = 0; i < sotmIterations; i++) {
                 double[] goal = robot.nectarTurret.calculateGoalPos(new Pose2D(DistanceUnit.INCH, predX, predY, AngleUnit.DEGREES, 0));
-                tof = interpolateTof(Math.hypot(goal[0] - predX, goal[1] - predY));
+                tof = table.interpolate(Math.hypot(goal[0] - predX, goal[1] - predY));
                 predX = releaseX + releaseVelX * tof;
                 predY = releaseY + releaseVelY * tof;
             }
-        } else {
-            tof = sotmTimeOfFlight;
         }
+        if (nectar) tofNectar = tof;
+        else tofPollen = tof;
 
         //back out the lever so the turret lands on the predicted spot
         return new Pose2D(DistanceUnit.INCH, predX - rx, predY - ry,
@@ -143,48 +146,59 @@ public class Drivetrain {
         return ((angle % 360) + 360) % 360;
     }
 
-    private static String[] parsedTofPoints = null;
-    private static double[] tofDist = null;
-    private static double[] tofTime = null;
+    //one table per shooter, distance -> time of flight
+    static class TofTable {
+        final boolean nectar;
+        String[] parsedPoints = null;
+        double[] dist = null;
+        double[] time = null;
 
-    //only reparses when the table changes so dashboard edits apply live
-    private static void refreshTofTable() {
-        String[] points = useBackupTof ? sotmTofPointsBackup : sotmTofPoints;
-        if (tofDist != null && Arrays.equals(points, parsedTofPoints)) return;
-        try {
-            int n = points.length;
-            double[] d = new double[n];
-            double[] t = new double[n];
-            for (int i = 0; i < n; i++) {
-                String[] parts = points[i].split(",");
-                d[i] = Double.parseDouble(parts[0].trim());
-                t[i] = Double.parseDouble(parts[1].trim());
-            }
-            tofDist = d;
-            tofTime = t;
-        } catch (Exception e) {
-            tofDist = new double[]{0};
-            tofTime = new double[]{sotmTimeOfFlight};
+        TofTable(boolean nectar) {
+            this.nectar = nectar;
         }
-        parsedTofPoints = points.clone();
+
+        //only reparses when the table changes so dashboard edits apply live
+        void refresh() {
+            String[] points = nectar ? sotmTofPointsNectar : sotmTofPointsPollen;
+            if (dist != null && Arrays.equals(points, parsedPoints)) return;
+            try {
+                int n = points.length;
+                double[] d = new double[n];
+                double[] t = new double[n];
+                for (int i = 0; i < n; i++) {
+                    String[] parts = points[i].split(",");
+                    d[i] = Double.parseDouble(parts[0].trim());
+                    t[i] = Double.parseDouble(parts[1].trim());
+                }
+                dist = d;
+                time = t;
+            } catch (Exception e) {
+                dist = new double[]{0};
+                time = new double[]{sotmTimeOfFlight};
+            }
+            parsedPoints = points.clone();
+        }
+
+        //distances have to be in order
+        double interpolate(double x) {
+            refresh();
+            double[] d = dist;
+            double[] t = time;
+            int n = d.length;
+            if (n == 1 || x <= d[0]) return t[0];
+            if (x >= d[n - 1]) return t[n - 1];
+            for (int i = 0; i < n - 1; i++) {
+                if (x <= d[i + 1]) {
+                    double f = (x - d[i]) / (d[i + 1] - d[i]);
+                    return t[i] + f * (t[i + 1] - t[i]);
+                }
+            }
+            return t[n - 1];
+        }
     }
 
-    //distances have to be in order
-    public static double interpolateTof(double dist) {
-        refreshTofTable();
-        double[] d = tofDist;
-        double[] t = tofTime;
-        int n = d.length;
-        if (n == 1 || dist <= d[0]) return t[0];
-        if (dist >= d[n - 1]) return t[n - 1];
-        for (int i = 0; i < n - 1; i++) {
-            if (dist <= d[i + 1]) {
-                double f = (dist - d[i]) / (d[i + 1] - d[i]);
-                return t[i] + f * (t[i + 1] - t[i]);
-            }
-        }
-        return t[n - 1];
-    }
+    static final TofTable nectarTof = new TofTable(true);
+    static final TofTable pollenTof = new TofTable(false);
 
     public double getRobotAngle(){
         double signedAngle = pinpoint.getHeading(AngleUnit.DEGREES);

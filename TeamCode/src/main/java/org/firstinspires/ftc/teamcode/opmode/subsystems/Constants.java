@@ -12,9 +12,8 @@ public class Constants {
     public static double hoodLagNectar = 0.2;
     public static double shooterLagNectar = 0.35;
     public static double sotmTimeOfFlight = 0.5;
-    public static String[] sotmTofPoints = {"20,0.38", "35,0.69", "50,0.675", "60,0.80", "75,0.76", "89,0.79"};
-    public static String[] sotmTofPointsBackup = {"20,0.36", "35,0.59", "50,0.675", "60,0.74", "75,0.76", "89,0.78"};
-    public static boolean useBackupTof = false;
+    public static String[] sotmTofPointsNectar = {"25,0.604", "30,0.630", "40,0.659", "50,0.736", "60,0.810", "70,0.872", "80,0.965", "90,0.994"};
+    public static String[] sotmTofPointsPollen = {"25,0.517", "30,0.544", "40,0.579", "50,0.653", "60,0.722", "70,0.778", "80,0.863", "90,0.892"};
     public static int sotmIterations = 3;
     public static double sotmVelAlpha = 0.6;
     public static double sotmVelBeta = 0.08;
