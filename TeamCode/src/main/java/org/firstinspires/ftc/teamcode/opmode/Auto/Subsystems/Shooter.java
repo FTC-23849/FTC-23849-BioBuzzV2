@@ -53,6 +53,36 @@ public class Shooter {
         }
     }
 
+    // Throws if the Limelight isn't in the config, or isn't talking to the Control Hub
+    // ("not attached"). Call it from init_loop after giving the Limelight a moment to connect.
+    public void checkLimelight() {
+        if (misc.limelight == null) {
+            throw new RuntimeException("Limelight not in the robot config (needs to be named \"limelight\")");
+        }
+        if (!misc.limelight.isConnected()) {
+            throw new RuntimeException("Limelight not connected (\"not attached\"): check the blue USB 3.0 port, cable and power, then rescan the config");
+        }
+    }
+
+    // Debug: what the Limelight is reporting right now (for telemetry)
+    public String getLimelightDebug() {
+        com.qualcomm.hardware.limelightvision.Limelight3A ll = misc.limelight;
+        if (ll == null) return "NOT IN CONFIG (canShoot always true)";
+        StringBuilder sb = new StringBuilder();
+        sb.append("connected=").append(ll.isConnected())
+          .append(" running=").append(ll.isRunning());
+        com.qualcomm.hardware.limelightvision.LLResult r = ll.getLatestResult();
+        if (r == null) return sb.append(" result=null").toString();
+        sb.append(" valid=").append(r.isValid())
+          .append(" pipeline=").append(r.getPipelineIndex())
+          .append(" staleMs=").append(r.getStaleness())
+          .append(" tags=[");
+        for (com.qualcomm.hardware.limelightvision.LLResultTypes.FiducialResult t : r.getFiducialResults()) {
+            sb.append(t.getFiducialId()).append(' ');
+        }
+        return sb.append(']').toString();
+    }
+
     public boolean canShoot(String alliance) {
 
         return misc.canShoot(alliance);

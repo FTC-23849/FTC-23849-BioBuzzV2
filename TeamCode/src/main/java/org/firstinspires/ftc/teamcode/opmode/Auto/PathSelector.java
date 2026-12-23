@@ -131,20 +131,30 @@ public class PathSelector {
 
     // Same, but the path is built at the moment of switching (only if you need that)
     public Command shootWhileFlower(Supplier<Path> toOtherSpot) {
-        return sequential(
-                waitMs(AutoConstants.TIP_DETECTION_WAIT_TIME),
-                lazy(() -> {
-                    if (shooter.canShoot(alliance)) {
-                        return autoRobot.shoot(AutoConstants.FLOWER_SHOOTING_EXTRA_DELAY);
-                    }
-                    atPrimarySpot = !atPrimarySpot;
-                    return sequential(
-                            waitMs(AutoConstants.FLOWER_WAIT_TIME),
-                            follow(follower, toOtherSpot.get()),
-                            autoRobot.shoot()
-                    );
-                })
-        );
+        return lazy(() -> {
+            // Watch the camera for up to FLOWER_TIP_CHECK_TIME; stop early as soon as the hive is seen up
+            ElapsedTime timer = new ElapsedTime();
+            boolean[] hiveUp = {false};
+            return sequential(
+                    waitUntil(() -> {
+                        if (shooter.canShoot(alliance)) hiveUp[0] = true;
+                        return hiveUp[0] || timer.milliseconds() >= AutoConstants.FLOWER_TIP_CHECK_TIME;
+                    }),
+                    lazy(() -> {
+                        if (hiveUp[0]) {
+                            return autoRobot.shoot(AutoConstants.FLOWER_SHOOTING_EXTRA_DELAY);
+                        }
+                        atPrimarySpot = !atPrimarySpot;
+                        // Time spent watching already counts toward the flower intake time
+                        double rest = Math.max(0, AutoConstants.FLOWER_WAIT_TIME - timer.milliseconds());
+                        return sequential(
+                                waitMs(rest),
+                                follow(follower, toOtherSpot.get()),
+                                autoRobot.shoot()
+                        );
+                    })
+            );
+        });
     }
 
     // At a flower: keep intaking for FLOWER_WAIT_TIME while watching the PRIMARY side hive.

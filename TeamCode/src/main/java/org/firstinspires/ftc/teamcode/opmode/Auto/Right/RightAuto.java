@@ -31,6 +31,11 @@ import org.firstinspires.ftc.teamcode.opmode.subsystems.Robot;
 @Autonomous
 public class RightAuto extends OpMode {
 
+    // How long after init to wait for the Limelight to connect before throwing
+    private static final double LIMELIGHT_CONNECT_TIMEOUT_MS = 3000;
+    private final ElapsedTime limelightCheckTimer = new ElapsedTime();
+    private boolean limelightChecked = false;
+
     // Park side. Pick it during init with gamepad1 or gamepad2 (dpad right = right, dpad left = left).
     private boolean parkRight = true;
 
@@ -211,11 +216,18 @@ public class RightAuto extends OpMode {
         autoRobot = new AutoRobot(shooter, intake, follower);
 
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+        limelightCheckTimer.reset();
 
     }
 
     @Override
     public void init_loop() {
+
+        // Stop the OpMode if the Limelight never connects (config shows "not attached")
+        if (!limelightChecked && limelightCheckTimer.milliseconds() >= LIMELIGHT_CONNECT_TIMEOUT_MS) {
+            shooter.checkLimelight();
+            limelightChecked = true;
+        }
 
         if (gamepad1.x || gamepad2.x) {
             tipAlliance = "blue";

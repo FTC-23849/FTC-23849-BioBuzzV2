@@ -12,6 +12,8 @@ public class AutoConstants {
     public static final double PARK_FLOWER_UP_DELAY = 1000;
     public static final double LEAVE_FLOWER_UP_DELAY = 2000;
     public static final double FLOWER_WAIT_TIME = 1500;
+    // How long shootWhileFlower watches for the hive before giving up (shoots as soon as it's seen)
+    public static final double FLOWER_TIP_CHECK_TIME = 1000;
     public static final double INTAKE_WAIT_TIME = 500;
 
     public static final double TIP_DETECTION_WAIT_TIME = 500;
